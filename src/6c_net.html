@@ -2,7 +2,7 @@
  One player makes a room and is its host; the others connect straight to that player's game. A small public service
  (PeerJS) is only used to find the room by its code. Each game flies its own aircraft and tells the rest where it is.
  The shooter says when bullets hit; the target decides about missiles and flares; the host keeps the score. */
-const NET={on:false,host:false,menu:false,fly:false,me:0,P:new Map(),peer:null,con:null,cons:new Map(),code:'',life:0,mn:0,win:10,left:600,wait:0,acc:0,dmg:new Map(),dpt:new Map()},NV=60,NMAX=8,netNow=()=>performance.now();
+const NET={on:false,host:false,menu:false,fly:false,me:0,P:new Map(),peer:null,con:null,cons:new Map(),code:'',life:0,mn:0,win:10,left:600,wait:0,acc:0,dmg:new Map(),dpt:new Map()},NV=61,NMAX=8,netNow=()=>performance.now();
 let nName='';try{nName=localStorage.fs_name||''}catch{}
 const cleanName=s=>String(s??'').replace(/[^\p{L}\p{N}_\-. ]/gu,'').trim().slice(0,12),fin3=a=>Array.isArray(a)&&a.length==3&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<4e4),rN=(v,k=10)=>Math.round(v*k)/k;
 const netMsg=t=>{$('nmsg').textContent=t};
@@ -70,13 +70,13 @@ const foeOf=id=>NET.P.get(id)?.e;
 function dropFoe(p){const e=p.e;if(!e)return;p.e=null;e.alive=false;e.remove();foes=foes.filter(x=>x!==e);if(tgt===e){tgt=null;lock=0}}
 function makeNetFoe(id,p){p.D??=lookOf(p.k);if(!p.sk)p.sk=new Skin(1536);if(p.sk.k!=p.k||p.sk.D!==p.D){p.sk.set(p.k,p.D);M_wreck.drop?.(p.sk.m)}const e=p.e=new Plane(p.sk.m,true,p.sk.A);dress(e.j,p.D,p.pil??=mkPil());addGear(e.j,e.j.m);Object.assign(e,{net:true,pid:id,name:p.n,max:100,skill:.5,B:[],off:1e9});foes.push(e);return e}
 /* state: time, place, attitude, speed, throttle, burner, hull, flags, G, life */
-const packMe=()=>[Math.round(netNow()),...P.pos.toArray().map(v=>rN(v)),...P.q.toArray().map(v=>rN(v,1e4)),...P.vel.toArray().map(v=>rN(v)),rN(fly=='real'?P.eng:P.thr,100),rN(P.ab,100),Math.ceil(P.hp),(!FT&&!P.auto&&!P.parked&&(inp.gun||inp.k.Space)&&!overheat&&!NET.menu?1:0)|(P.gp>.5?512:0)|(P.safe>0?2:0)|(P.smk?4:0)|P.lost<<3,rN(P.G),NET.life];
+const packMe=()=>[Math.round(netNow()),...P.pos.toArray().map(v=>rN(v)),...P.q.toArray().map(v=>rN(v,1e4)),...P.vel.toArray().map(v=>rN(v)),rN(fly=='real'?P.eng:P.thr,100),rN(P.ab,100),Math.ceil(P.hp),(!FT&&!P.auto&&!P.parked&&(inp.gun||inp.k.Space)&&!overheat&&ammoN>0&&!NET.menu?1:0)|(P.gp>.5?512:0)|(P.safe>0?2:0)|(P.smk?4:0)|P.lost<<3,rN(P.G),NET.life];
 function takeState(p,id,a){if(!Array.isArray(a)||a.length!=17||!a.every(Number.isFinite)||!fin3(a.slice(1,4))||!fin3(a.slice(8,11)))return;const L=a[16];if(L<=(p.dead??-1)||!NET.fly||mode!='play'&&mode!='dying')return;if(p.e&&p.lf!=L)dropFoe(p);const e=p.e||makeNetFoe(id,p),n=netNow();p.lf=L;p.fly=true;const o=n-a[0];e.off=e.off>1e8?o:Math.min(o,e.off+.4);e.seen=n;const s={t:a[0],p:V3(a[1],a[2],a[3]),q:new THREE.Quaternion(a[4],a[5],a[6],a[7]).normalize(),v:V3(a[8],a[9],a[10]).clampLength(0,900)};
  const B=e.B;let i=B.length;while(i&&B[i-1].t>s.t)i--;if(!i&&B.length||B[i-1]?.t==s.t)return;B.splice(i,0,s);if(B.length>30)B.shift();if(i==B.length-1){e.thr=clamp(a[11],0,1);e.ab=clamp(a[12],0,1);e.hp=clamp(a[13],0,100);e.fg=a[14]|0;e.G=clamp(a[15],-9,14)}if(B.length==1){e.pos.copy(s.p);e.q.copy(s.q);e.vel.copy(s.v)}}
 /* others are drawn a moment behind and then moved ahead along their speed, so they are smooth and still in the right place */
 function netFoe(e,dt){const n=netNow(),p=NET.P.get(e.pid);if(!p||n-e.seen>2600)return p?dropFoe(p):0;const B=e.B,rt=n-e.off-105;while(B.length>1&&B[1].t<=rt)B.shift();const a=B[0],b=B[1];let more=0;if(b&&rt>a.t){const u=(rt-a.t)/(b.t-a.t);e.pos.lerpVectors(a.p,b.p,u);e.q.slerpQuaternions(a.q,b.q,u);e.vel.lerpVectors(a.v,b.v,u)}else{e.pos.copy(a.p);e.q.copy(a.q);e.vel.copy(a.v);more=clamp((rt-a.t)/1000,0,.5)}
  e.pos.addScaledVector(e.vel,more+.105+clamp(((p.ping||0)+(NET.P.get(NET.me)?.ping||0))/2000,0,.25));e.smk=!!(e.fg&4);e.gp=lerp(e.gp,e.fg&512?1:0,1-Math.exp(-2*dt));netParts(e);e.pd_=1;e.f.set(0,0,-1).applyQuaternion(e.q);e.speed=e.vel.length();e.w.x=clamp((e.G-1)*.07,-.5,1);e.w.z=0;e.show(dt);
- if(e.fg&1){e.gs=(e.gs||0)-dt;if(e.gs<0){e.gs=.075;shoot(e,e.f.clone(),.004,'net')}}}
+ if(e.fg&1){e.gs=(e.gs||0)-dt;if(e.gs<0){e.gs=.075;for(const[x,y,z]of e.sp.muz||[[0,.35,-5]])shoot(e,e.f.clone(),.004,'net',[x*((e.gx=-(e.gx||1))),y,z])}}}
 function netTick(dt){if(!NET.on||!NET.fly)return;if(P?.alive&&mode=='play'){P.safe=Math.max(0,(P.safe||0)-dt);if(P.safe>0&&!FT&&!P.auto&&!P.parked&&(inp.gun||inp.k.Space))P.safe=0;NET.acc+=dt;if(NET.acc>.048){NET.acc=NET.acc>.15?0:NET.acc-.048;netSend({t:'s',a:packMe()});for(const[id,d]of NET.dmg){const h=NET.dpt.get(id)||{};let w=-1,m=0;for(const k in h)if(h[k]>m){m=h[k];w=+k}netSend({t:'h',to:id,d:rN(d),w})}NET.dmg.clear();NET.dpt.clear()}}}
 function netHit(e,d,pt){NET.dmg.set(e.pid,(NET.dmg.get(e.pid)||0)+d*.55);{const h=NET.dpt.get(e.pid)||{};h[pt]=(h[pt]||0)+d;NET.dpt.set(e.pid,h)}hitT=.12;if(Math.random()<.5)snd.hit()}
 function netBump(e,vr){e.nb=T;netSend({t:'b',to:e.pid,v:rN(vr)})}
@@ -102,7 +102,7 @@ function netDied(why){NET.life++;const h=P.lh,by=h&&T-h.t<9&&NET.P.has(h.id)?h.i
 function netSpawn(){let b=null;for(let i=0;i<10;i++){const a=rand(6.283),r=rand(3200,4800),x=Math.sin(a)*r,z=Math.cos(a)*r,y=Math.max(1100,groundH(x,z)+700)+rand(500);let d=9e3;for(const e of foes)d=Math.min(d,e.pos.distanceTo(tw.set(x,y,z)));if(!b||d>b.d)b={d,x,y,z}}P.pos.set(b.x,b.y,b.z);aimAt(Math.atan2(b.x,b.z));P.safe=3.5;slow=1;slowT=0;NET.life++;
  netLook()}
 function netLook(){const q=NET.P.get(NET.me);if(!q)return;q.fly=true;const D=JSON.stringify(paintOf(plane));if(q.k!=plane||NET.sent!=D){q.k=plane;NET.sent=D;netSend({t:'k',k:plane,D:netPaint()})}}
-function netRespawn(){for(const m of mis)if(m.t===P)m.t=null;clearDebris();P.remove();mode='play';newPlayer();P.gt=P.ft=0;mslN=P.sp.mp.length;flN=P.nf;tgt=null;lock=0;hurt=0;overheat=false;ammoHeat=0;viewCam(view=='in'?1:0);netSpawn();if(!NET.menu)panel('')}
+function netRespawn(){for(const m of mis)if(m.t===P)m.t=null;clearDebris();P.remove();mode='play';newPlayer();P.gt=P.ft=0;rearm();flN=P.nf;tgt=null;lock=0;hurt=0;overheat=false;ammoHeat=0;viewCam(view=='in'?1:0);netSpawn();if(!NET.menu)panel('')}
 function netOut(){if(NET.on&&NET.fly){NET.fly=false;const q=NET.P.get(NET.me);if(q)q.fly=false;netSend({t:'o'});roster()}NET.menu=false}
 /* the host's clock, and a pulse that tells a lost player from a quiet one */
 let nSec=0;setInterval(()=>{if(!NET.on)return;const n=netNow();nSec++;if(!NET.host){if(n-NET.heard>13000){netStop();netMsg('Lost the connection to the room.')}return}

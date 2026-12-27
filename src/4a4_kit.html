@@ -10,13 +10,26 @@ const PARTS={
  belly:['Under the belly',{none:'None',tank:'Fuel tank',tanks:'Two tanks',fins:'Belly fins',cam:'Camera ball',gun:'Gun pod',skis:'Skis',floats:'Floats',bomb:'Fat bomb'}],
  tail:['Tail',{none:'None',big:'Extra fin',twin:'Two side fins',sting:'Stinger',dragon:'Dragon tail',fan:'Peacock'}],
  noz:['Engine pipes',{none:'Normal',long:'Long',wide:'Wide',square:'Square',star:'Star',flower:'Flower',tri:'Triangle'}]};
+/* what every part does to the flying. top: speed, acc: acceleration, turn, roll, grip: how little it slides, hull: armour, wing: lift,
+ bt: burner time, abk: burner speed, guns: more bullets at once, lock: how far missiles can aim, ram: harm in a crash, luck: coins, nf: flares, fuel: how long it lasts */
+const PFX={
+ nose:{needle:{top:1.05,turn:.96},horn:{ram:1.6,top:.99},drill:{ram:2.2,acc:.94},guns:{guns:1,top:.97,acc:.92,roll:.95},ball:{hull:1.12,top:.96},sword:{ram:2.5,turn:.96},pig:{turn:1.05,top:.95}},
+ tips:{winglet:{turn:1.05,roll:.95},tank:{bt:1.3,fuel:1.2,roll:.84},blade:{roll:1.12,hull:.95},ring:{grip:1.2,roll:.94},star:{roll:1.15,top:.96},globe:{hull:1.10,roll:.78}},
+ front:{small:{turn:1.07,top:.98},big:{turn:1.14,top:.94,grip:.92}},
+ top:{scoop:{acc:1.18,top:.99},dish:{lock:1.5,top:.94,roll:.93},spoiler:{grip:1.4,top:.96},shark:{grip:1.18,top:.99},ears:{lock:1.2,top:.98},rocket:{abk:1.35,bt:.75,acc:1.08},duck:{hull:1.12,turn:1.05,top:.90,wing:1.1},crown:{luck:1.5,top:.97},horns:{ram:1.9,top:.97},spikes:{hull:1.14,roll:.94},rotor:{turn:1.12,wing:1.25,top:.87},pipe:{acc:1.12,top:.97}},
+ belly:{tank:{bt:1.35,fuel:1.4,top:.96,roll:.95},tanks:{bt:1.7,fuel:1.8,top:.92,roll:.86},fins:{grip:1.3,roll:.95},cam:{lock:1.3,top:.98},gun:{guns:1,top:.96,acc:.90,turn:.97},skis:{ski:1,hull:1.05,top:.95},floats:{wing:1.12,hull:1.08,top:.91},bomb:{ram:3,mass:1.3,acc:.82,turn:.90,top:.95}},
+ tail:{big:{grip:1.25,roll:.94},twin:{turn:1.04,grip:1.15,top:.97},sting:{nf:1,top:.98},dragon:{turn:1.12,grip:.65},fan:{turn:1.14,top:.90}},
+ noz:{long:{top:1.04,acc:.90},wide:{acc:1.16,top:.98},square:{turn:1.06,top:.98},star:{bt:1.2,top:.98},flower:{grip:1.12,acc:1.04,top:.98},tri:{acc:1.08,abk:1.1,bt:.85}}};
+const PFN={top:'speed',acc:'acceleration',turn:'turning',roll:'rolling',grip:'grip',hull:'armour',bt:'afterburner time',abk:'afterburner power',lock:'missile aiming range',ram:'crash damage to others',luck:'coins'},PFR={wing:'lift',fuel:'fuel',mass:'weight'};
+/* the same numbers in words */
+function partSays(k,v){const f=PFX[k]?.[v];if(!f)return'';const o=[];if(f.guns)o.push('One more gun: more bullets at once, but they run out faster');if(f.nf)o.push('+1 flare');if(f.ski)o.push(fly=='real'?'can roll on rough ground':'');for(const[N,on]of[[PFN,1],[PFR,fly=='real']])if(on)for(const q in N)if(f[q]){const n=Math.round((f[q]-1)*100);o.push(`${n>0?'+':'−'}${Math.abs(n)}% ${N[q]}`)}const t=o.filter(Boolean).join(', ');return t?t[0].toUpperCase()+t.slice(1)+'.':''}
 const TUNE={eng:['Engine','More speed and power'],agi:['Turning','Sharper turns and rolls'],arm:['Armour','Takes more hits'],gun:['Guns','Bullets hurt more'],bur:['Afterburner','Burns longer'],fla:['Flares','One more flare each']},TPTS=10,TMAX=4;
 const FX={smoke:['Smoke trail',{none:'None',tips:'Wing tips',tail:'Tail',all:'Both'}],flame:['Flame shape',{none:'Normal',long:'Long',fat:'Fat',tiny:'Small',spear:'Spear',ball:'Fireball'}],boom:['When you shoot one down',{none:'Normal boom',works:'Fireworks',conf:'Confetti',heart:'Hearts',star:'Big star',bub:'Bubbles'}],snd:['Engine sound',{none:'Normal',deep:'Deep',high:'High',buzz:'Buzzing',tiny:'Mosquito',tank:'Monster'}]};
 const TOYS={none:'None',duck:'Rubber duck',dice:'Dice',cactus:'Cactus',disco:'Disco ball',snowman:'Snowman',robot:'Robot',cup:'Trophy'};
 /* what pilots wear and who comes along on the ground: name and price in coins */
 const HATS={none:['None',0],cap:['Cap',0],party:['Party hat',0],cowboy:['Cowboy hat',0],chef:['Chef hat',0],beanie:['Propeller cap',80],top:['Top hat',100],santa:['Santa hat',100],viking:['Viking helmet',150],wizard:['Wizard hat',180],halo:['Halo',220],crown:['Crown',300]};
 const BUDS={none:['Nobody',0],dog:['Dog',0],frog:['Frog',60],cat:['Cat',80],chicken:['Chicken',100],penguin:['Penguin',120],rabbit:['Rabbit',120],pig:['Pig',150],fox:['Fox',150],owl:['Owl',180],panda:['Panda',200],tiger:['Tiger',250],unicorn:['Unicorn',500]};
-const FXC=['smokeC','shotC','flareC','lightC'],PILC=['helmet','visor','suit','pipe','hud','dash','car'];
+const FXC=['smokeC','shotC','flareC','lightC'],PILC=['helmet','visor','suit','pipe','hud','dash'];
 /* rebuild a kit from known pieces only: it may come from another player */
 function cleanKit(K){const o={s:{},a:{},t:{},x:{},p:{}};if(!K||typeof K!='object')return o;for(const k in SHAPE){const v=SHAPE[k],q=Math.round(num(K.s?.[k],v[1],v[2],v[3])*100)/100;if(q!=v[3])o.s[k]=q}
  for(const k in PARTS){const v=K.a?.[k];if(typeof v=='string'&&v!='none'&&Object.hasOwn(PARTS[k][1],v))o.a[k]=v}let left=TPTS;for(const k in TUNE){const v=Math.min(left,Math.round(num(K.t?.[k],0,TMAX,0)));if(v){o.t[k]=v;left-=v}}
@@ -96,6 +109,9 @@ function buildParts(A,a){const b=[],d=[],m=[],B=A.body,p=B.attributes.position,x
 /* engine pipes: the same ring of metal, pushed into another form */
 function pipeGeo(g,A,k){const o=g.clone(),p=o.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i),e=null,b=1e9;for(const q of A.en){const d=Math.hypot(x-q[0],y-q[1],(z-q[2])*.5);if(d<b){b=d;e=q}}if(!e)continue;let dx=x-e[0],dy=y-e[1],dz=z-e[2];const R_=Math.hypot(dx,dy)||1e-6,a=Math.atan2(dy,dx),t=clamp(dz/(1.25*e[3]),0,1);if(k=='long')dz*=1.8;if(k=='wide'){dx*=1+.30*t;dy*=1+.30*t}if(k=='square'){const q=1/Math.pow(Math.abs(Math.cos(a))**6+Math.abs(Math.sin(a))**6,1/6),s=lerp(1,q,t);dx*=s*1.02;dy*=s*lerp(1,.72,t)}if(k=='flower'){const s=1+.34*t*(Math.abs(Math.cos(a*2.5))-.55);dx*=s;dy*=s}if(k=='tri'){const w=2.0944,h=((a-Math.PI/2)%w+w)%w-w/2,s=lerp(1,.72/Math.cos(Math.abs(h)-1e-3),t);dx*=s;dy*=s}if(k=='star'){const s=1+.24*t*Math.cos(a*6);dx*=s;dy*=s}p.setXYZ(i,e[0]+dx,e[1]+dy,e[2]+dz)}o.computeVertexNormals();return o}
 /* ----- putting it together ----- */
+/* bolted-on parts change the flying */
+function partFly(A,a){const m=(k,v)=>A[k]=(A[k]??1)*v;let nx=0;for(const k in a){const f=PFX[k]?.[a[k]];if(!f)continue;for(const q in f){const v=f[q];if(q=='guns'){(A.muz??=[[.9,.35,-5]]).push(k=='nose'?[.55,-.1,A.nz+.6]:[.25,-1.15,-2.2]);A.guns=A.muz.length}else if(q=='nf')A.nf+=v;else if(q=='ski')A.ski=1;else if(q=='top'){A.top*=v;A.cd/=v*v}else if(q=='acc'){m('acc',v);A.th*=v}else if(q=='turn'){A.turn*=v;A.g*=1+(v-1)*.6}else m(q,v)}}
+ A.turn=clamp(A.turn,.4,1.95);A.top=clamp(A.top,.38,1.5);A.roll=clamp(A.roll,.3,2.1)}
 function fitAir(B,K){const A={...B,base:B,own:[],nav:null,rear:null,cuts:null,pc:null,bg:null},s=K.s,a=K.a,bent=Object.keys(s).length>0,mk=g=>(A.own.push(g),g);
  if(bent){const W=A.warp=warper(B,s),pt=(x,y,z)=>W(V3(x,y,z)),dz=B.stabZ??7,ss=s.stab??1;A.body=mk(warpGeo(B.body,W));A.dark=mk(warpGeo(B.dark,W));A.noz=mk(warpGeo(B.noz,W));A.stab=B.stab.map(g=>{const p=g.attributes.position;let xr=1e9,yr=0;for(let i=0;i<p.count;i++){const x=Math.abs(p.getX(i));if(x<xr){xr=x;yr=p.getY(i)}}return mk(warpGeo(g,W,dz,v=>{v.x=Math.sign(v.x)*(xr+(Math.abs(v.x)-xr)*ss);v.y=yr+(v.y-yr)*ss;v.z*=ss}))});
   A.W=B.W.map(([x,y,l,t,h])=>{const p=pt(x,y,l),q=pt(x,y,t);return[p.x,p.y,p.z,q.z,h]});A.en=B.en.map(([x,y,z,k])=>[...pt(x,y,z).toArray(),k]);A.mp=B.mp.map(q=>pt(...q).toArray());A.tip=pt(...B.tip).toArray();const f=B.flap,q=pt(f[0],f[1],f[2]),sp=s.span??1;A.flap=[q.x,q.y,q.z,-Math.atan((-Math.tan(f[3])+.38*(s.sweep??0))/sp),f[4]*sp];A.gear=[B.gear[0],B.gear[1],pt(0,-.4,B.gear[2]).z];if(B.prop){const q=pt(0,B.prop.y,B.prop.z);A.prop={...B.prop,y:q.y,z:q.z}}
@@ -104,6 +120,9 @@ function fitAir(B,K){const A={...B,base:B,own:[],nav:null,rear:null,cuts:null,pc
  if(Object.keys(a).some(k=>k!='noz')){A.en=A.en.map(e=>[...e]);A.can.boundingBox||A.can.computeBoundingBox();const Q=buildParts(A,a);if(Q.b.length){const g=partSheet(Q.b);if(A.warp){const p=g.attributes.position,q=p.clone(),v=V3(),t=V3(),u=V3();for(let i=0;i<p.count;i++){t.fromBufferAttribute(p,i);v.copy(t);for(let n=0;n<14;n++){A.warp(u.copy(v));v.add(t).sub(u)}q.setXYZ(i,v.x,v.y,v.z)}g.setAttribute('bp',q)}A.body=mk(geoList([A.body,g],SKB))};if(Q.d.length)A.dark=mk(merge([A.dark,...Q.d]));if(Q.m.length)A.noz=mk(merge([A.noz,...Q.m]))}
  // shape changes flying a little, tuning points change it more
  const t=K.t,k=s.span??1,w=s.sweep??0,b=s.body??1,n=q=>t[q]||0;A.top*=(1+.03*n('eng'))*(1-.22*(k-1))*(1+.03*w)*(1-.12*(b-1));A.th*=1+.06*n('eng');A.turn*=(1+.06*n('agi'))*(1+.40*(k-1))*(1-.05*w);A.wing*=1+.45*(k-1);A.roll*=(1+.06*n('agi'))*(1-.55*(k-1));A.g+=.35*n('agi');A.hull*=(1+.15*n('arm'))*(1+.35*(b-1));A.mass*=1+.25*(b-1);A.gun*=1+.09*n('gun');A.bt=1+.22*n('bur');A.nf=3+n('fla');
+ // a little from the rest of the shape
+ A.grip=1+.4*((s.fin??1)-1);A.turn*=1+.14*((s.stab??1)-1);A.top*=1+.05*((s.nose??1)-1)-.04*((s.snout??1)-1);A.hull*=1+.08*((s.snout??1)-1);
+ partFly(A,a);
  A.nav=mk(navG(A,K.x.lightC,K.x.strip));return A}
 const airC=new WeakMap(),lateAir=[];
 /* old models leave the graphics card; they are sent again by themselves if something still shows them */

@@ -19,7 +19,7 @@ const PHOLD=['gun','boost','rl','rr','slow','fast','look','back'];
 function padFly(g,b,L,Q,hit){if(!pd.fly){pd.fly=true;pd.skip=b.slice()} // a button still held from the menu does nothing until it is let go
  pd.skip=pd.skip.map((v,i)=>v&&b[i]);if(!inp.stick){inp.rx=L[0];inp.ry=padY=='down'?L[1]:-L[1]}inp.pl=Q[0]||Q[1]?Q:null;
  for(const id of PHOLD){const c=ACT[id][1],i=pb[id],v=!!(b[i]&&!pd.skip[i]);if(v!=!!pd.k[c])inp.k[c]=pd.k[c]=v}
- const fire=pd.k.Space&&!overheat;if((shake>.15||fire)&&pd.use&&padV=='on'&&performance.now()-pd.rum>90){pd.rum=performance.now();g.vibrationActuator?.playEffect?.('dual-rumble',{duration:110,strongMagnitude:Math.min(1,shake*.7),weakMagnitude:clamp(shake,fire?.45:0,1)})?.catch?.(()=>{})}
+ const fire=pd.k.Space&&!overheat&&ammoN>0&&!FT;if((shake>.15||fire)&&pd.use&&padV=='on'&&performance.now()-pd.rum>90){pd.rum=performance.now();g.vibrationActuator?.playEffect?.('dual-rumble',{duration:110,strongMagnitude:Math.min(1,shake*.7),weakMagnitude:clamp(shake,fire?.45:0,1)})?.catch?.(()=>{})}
  for(const id in DO)if(hit(pb[id]))FT?footKey(id):DO[id]();if(hit(9))pause(true)}
 /* menus: the stick or the D-pad walks between the buttons that are on the screen */
 const padRoot=()=>$('osk')||document.querySelector('.panel.on');

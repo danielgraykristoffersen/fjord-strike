@@ -33,11 +33,11 @@ The Linux version is new. [An automatic test](https://github.com/andreasgraykris
 
 ## What you can do
 
-- **Dogfight:** hunt waves of enemy jets with a gun and missiles. They shoot back, drop flares and turn away from your missiles. You get new missiles when a wave is over, so do not waste them.
+- **Dogfight:** hunt waves of enemy jets with a gun and missiles. They shoot back, drop flares and turn away from your missiles. Bullets and missiles run out, and you only get new ones by landing, so do not waste them. While you land and stand on the ground the enemies wait.
 - **Parts break off:** wings, tail wings and fins that are hit a lot fall off. An enemy without a wing goes down. If you lose one you can still fly, but the plane rolls, sinks and turns badly. Lose both and you fall. A little picture shows how your plane is doing. A new wave or a landing repairs it.
 - **Four levels:** Easy, Normal, Hard and Insane. Harder enemies are more, faster and better, and give more points.
 - **Online:** everyone against everyone, up to eight players. Make a room and share its five-letter code, or join a random lobby.
-- **Get out of the plane:** land at an airfield and walk around. See below.
+- **Land and change your plane:** get out at an airfield, swap parts or the whole plane, and take off again. See below.
 - **Customize:** change almost everything on every plane. See below.
 - **Missions:** fly through rings, destroy radar stations, sink warships, defend the airfield, launch from the carrier and land on it again, or go on safari.
 - **Free roam:** no enemies, fly where you like.
@@ -54,16 +54,11 @@ Realistic flying has lift and drag that depend on the wing's angle, stalls and s
 
 ## On the ground
 
-Every map has a main base and three smaller airfields. Fly near one and press **T**: the plane lands by itself, and you get out. Or land it yourself, stop, and press **T**. You can also choose **On foot** next to **Start** in Free mode. In a dogfight you can land when all enemies are gone, and the next ones wait until you take off.
+Every map has a main base and three smaller airfields. Fly near one and press **T**: the plane lands by itself. Or land it yourself and stop. Press **T** to get out, and **T** again by the plane to change it: parts, paint, power, pilot, or a whole other plane. Press **E** to get back in. You can also choose **On foot** next to **Start** in Free mode.
 
-- **Jobs:** pick up a delivery and fly it to another airfield.
-- **Car race:** drive through the gates as fast as you can.
-- **Target range:** shoot as many targets as you can.
-- **Hats:** choose who flies, clothes, hats and animal friends.
-- **Workshop:** change your plane without going back to the menu. Landing also repairs it and gives you new missiles.
-- **Football, a trampoline and 12 hidden coins** at every airfield.
+Landing is the only way to get new bullets and missiles. It also repairs the plane and fills the tank. You can land in the middle of a dogfight, and in the missions where you shoot things.
 
-All of this, and shooting down jets, earns coins. Coins buy hats and animal friends who follow you around. Online, other players see you walk and drive.
+Shooting down jets and finishing missions earns coins. Coins buy hats and animal friends who follow you around. Online, other players see you walk.
 
 ## Animals
 
@@ -76,10 +71,10 @@ Press **Customize** in the menu. It has nine pages:
 - **Paint:** hold the mouse button on the plane and paint. Brush, soft brush, spray and eraser.
 - **Colours and Stickers:** 27 patterns, 10 finishes, a separate pattern for the wings, over 70 stickers and flags, your own text and your own pictures.
 - **Shape:** longer or bent wings, a longer nose, a wider body, a taller tail.
-- **Parts:** noses (drill, sword, pig snout), wing tips, front wings, things on top (radar dish, giant duck, dragon spikes), under the belly, on the tail (dragon, peacock), and engine nozzles.
+- **Parts:** noses (drill, sword, pig snout), wing tips, front wings, things on top (radar dish, giant duck, dragon spikes), under the belly, on the tail (dragon, peacock), and engine nozzles. **Every part changes how the plane flies.** Extra guns shoot more bullets at once but empty the plane faster, front wings turn better but slow you down, fuel tanks give a longer afterburner but make the plane heavy, and a giant duck is tough and slow. The page shows what each part does.
 - **Power:** ten points to spend on engine, turning, armour, guns, afterburner and flares.
 - **Effects:** coloured or rainbow smoke, flame shapes, light strips, bullet and flare colours, engine sound, and fireworks, hearts, stars or bubbles when you shoot one down.
-- **Pilot:** a human or one of 16 animals, from panda to unicorn. Also helmet, visor, suit, glass, cockpit colours, a toy to bring along, a hat, the colour of your car, and an animal friend who follows you on the ground.
+- **Pilot:** a human or one of 16 animals, from panda to unicorn. Also helmet, visor, suit, glass, cockpit colours, a toy to bring along, a hat, and an animal friend who follows you on the ground.
 - **Saved:** keep up to 30 looks, or put one on all planes.
 
 ![Painting stripes on a Raven with the mouse](pictures/painting.jpg)
@@ -139,7 +134,7 @@ Fjords, Canyon (red desert), Frost (snow and sea ice) and Islands (beaches and l
 | F | Flares | Flares |
 | G | | Wheels up or down |
 | V | | Flaps |
-| T | Land at the nearest airfield, get out | Get out when you have stopped, or land by itself |
+| T | Land at the nearest airfield, get out, change the plane | Get out when you have stopped, or land by itself |
 | C | Sit in the cockpit, or go outside | Sit in the cockpit, or go outside |
 | B | Smoke on or off | Smoke on or off |
 | Z, X | Look at the target, look back | Look at the target, look back |
@@ -148,7 +143,7 @@ Fjords, Canyon (red desert), Frost (snow and sea ice) and Islands (beaches and l
 
 These are the keys from the start. Change any of them, and the controller buttons too, under **Settings**, **Change controls**. The volume bar is in **Settings** and on the pause screen.
 
-On foot: walk with W A S D, look with the mouse, run with Shift, jump with Space, and use things with E or T.
+On foot: walk with W A S D, look with the mouse, run with Shift, and jump with Space. By the plane, T changes it and E gets you back in.
 
 ### Controller
 
@@ -166,7 +161,7 @@ Plug in an Xbox, PlayStation or Nintendo controller and press a button. The menu
 | D-pad left, right | D-pad left, right | Roll, or rudder |
 | Y, X | Triangle, Square | Wheels, flaps |
 | D-pad up | D-pad up | Smoke |
-| D-pad down | D-pad down | Land, get out, use things on the ground |
+| D-pad down | D-pad down | Land, get out, change the plane |
 | Press the right or left stick | R3, L3 | Look at the target, look back |
 | View, Menu | Create, Options | Cockpit, pause |
 

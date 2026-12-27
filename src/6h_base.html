@@ -1,5 +1,5 @@
 /* ---------- life on the ground ----------
- Airfields where you can land, get out, walk about, drive, play and take jobs. ST holds every airfield.
+ Airfields where you can land, get out, walk about and change your plane. ST holds every airfield.
  Places on an airfield are given as c (metres to the right of the runway) and s (metres along it). */
 const stPos=(q,c,s,y=0,o=V3())=>{const S=Math.sin(q.a),C=Math.cos(q.a);return o.set(q.x+C*c+S*s,q.y+y,q.z+S*c-C*s)},stLoc=(q,p)=>{const S=Math.sin(q.a),C=Math.cos(q.a),x=p.x-q.x,z=p.z-q.z;return{c:x*C+z*S,s:x*S-z*C}};
 const STN={fjord:['Puffin Field','Moose Strip','Troll Hill'],canyon:['Cactus Field','Dusty Strip','Eagle Rock'],frost:['Igloo Field','Snowball Strip','Polar Point'],isles:['Coconut Field','Parrot Strip','Turtle Bay']}[mapK];
@@ -8,10 +8,9 @@ const onXs=p=>XS.some(q=>{const l=stLoc(q,p);return Math.abs(l.c)<20&&Math.abs(l
 /* the wall of a small airfield's buildings */
 const hitWall=p=>ST.some(q=>{if(q.main)return false;const l=stLoc(q,p);return l.c>q.wall&&l.c<q.wall+36&&(Math.abs(l.s)<17&&p.y<q.y+6||Math.abs(l.s-34)<4&&p.y<q.y+19||Math.abs(l.s+42)<16&&p.y<q.y+11)});
 const nearSt=(p=P.pos)=>{let b=null;for(const q of ST){const d=Math.hypot(p.x-q.x,p.z-q.z);if(!b||d<b.d)b={q,d}}return b};
-/* coins you earn, and records on the ground */
-let coins=0,owned=new Set(),recs={};try{coins=Math.max(0,Math.floor(+localStorage.fs_coins)||0);owned=new Set(JSON.parse(localStorage.fs_owned||'[]').filter(k=>typeof k=='string'));const r=JSON.parse(localStorage.fs_recs||'{}');for(const k of['race','range'])if(Number.isFinite(r?.[k]))recs[k]=r[k]}catch{}
-function earn(n,why){coins+=n;keep('fs_coins',coins);if(why)feedAdd(`${why}  +${n} coins`)}
-const record=(k,v,low)=>{const o=recs[k],b=o==null||(low?v<o:v>o);if(b){recs[k]=v;keep('fs_recs',JSON.stringify(recs))}return b};
+/* coins you earn */
+let coins=0,owned=new Set();try{coins=Math.max(0,Math.floor(+localStorage.fs_coins)||0);owned=new Set(JSON.parse(localStorage.fs_owned||'[]').filter(k=>typeof k=='string'))}catch{}
+function earn(n,why){n=Math.round(n*(P?.sp.luck||1));coins+=n;keep('fs_coins',coins);if(why)feedAdd(`${why}  +${n} coins`)}
 
 /* ----- hats and friends ----- */
 const hue1=(g,h)=>{const c=typeof h=='function'?null:new THREE.Color(h),p=g.attributes.position,a=new Float32Array(p.count*3);if(!g.index)g.setIndex([...Array(p.count).keys()]);for(let i=0;i<p.count;i++){const q=c||new THREE.Color(h(p.getX(i),p.getY(i),p.getZ(i)));a.set([q.r,q.g,q.b],i*3)}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g},glue=L=>geoList(L,[['position',3],['normal',3],['color',3]]);
@@ -50,50 +49,17 @@ function makeBud(k){const g=new THREE.Group(),c=FURC[k],m=new THREE.MeshStandard
  return{g,p:V3(),y:0,ph:0,pose(v,dt){this.ph+=v*dt*(up?3:2.4);L.forEach((q,i)=>q.rotation.x=Math.sin(this.ph+(i==1||i==2?3.14:0))*.7*Math.min(1,v));},free(){scene.remove(g);m.dispose()}}}
 const M_hel0=new THREE.MeshStandardMaterial({color:'#efeae0',roughness:.9});
 
-/* ----- the little car ----- */
-function makeCar(col='#ff6a2b'){const g=new THREE.Group(),b=new THREE.Group(),M=new THREE.MeshStandardMaterial({color:col,roughness:.35,metalness:.2}),add=(ge,m,par=b)=>{const x=new THREE.Mesh(ge,m);x.castShadow=x.receiveShadow=true;par.add(x);return x};g.add(b);
- add(merge([bxg(1.5,.34,2.9,0,.62,0),bxg(1.3,.24,.9,0,.86,-1.0),bxg(1.5,.5,.16,0,.98,.95),bxg(.18,.2,2.3,.86,.58,0),bxg(.18,.2,2.3,-.86,.58,0)]),M);add(merge([cyl(.04,1.1,-.68,1.45,.85),cyl(.04,1.1,.68,1.45,.85),cyl(.04,1.36,0,2.0,.85,'x'),bxg(1.36,.1,.16,0,.62,-1.55),bxg(1.36,.1,.16,0,.62,1.55),cyl(.02,.5,0,1.1,-.42)]),M_leg);add(merge([bxg(1.1,.12,.6,0,.84,.45),bxg(1.1,.62,.12,0,1.12,.78),new THREE.TorusGeometry(.17,.025,6,18).rotateX(-.5).translate(-.02,1.3,-.38)]),M_tyre);
- add(merge([bxg(.3,.16,.06,.45,.86,-1.47),bxg(.3,.16,.06,-.45,.86,-1.47)]),new THREE.MeshStandardMaterial({color:'#fff',emissive:0xffe0a0,emissiveIntensity:1.6}));
- const W=[[-.78,-1.0],[.78,-1.0],[-.78,1.0],[.78,1.0]].map(([x,z])=>{const h=new THREE.Group();h.position.set(x,.36,z);const w=new THREE.Group();add(cyl(.36,.28,0,0,0,'x',20),M_tyre,w);add(merge([cyl(.18,.3,0,0,0,'x',10),bxg(.31,.08,.5),bxg(.31,.5,.08)]),M_leg,w);h.add(w);g.add(h);return[h,w]});
- const sh=new THREE.Mesh(blobG,blobM);sh.scale.set(2.3,1,3.6);sh.position.y=.05;g.add(sh);scene.add(g);return{g,b,M,set(p,y,v,st,dt){g.position.copy(p);const e=1.2,f=groundH(p.x-Math.sin(y)*e,p.z-Math.cos(y)*e)-groundH(p.x+Math.sin(y)*e,p.z+Math.cos(y)*e),r=groundH(p.x+Math.cos(y)*e,p.z-Math.sin(y)*e)-groundH(p.x-Math.cos(y)*e,p.z+Math.sin(y)*e);g.rotation.set(Math.atan2(f,2*e),y,Math.atan2(r,2*e),'YXZ');b.rotation.z=lerp(b.rotation.z,-st*clamp(v/60,0,.09),.2);W.forEach(([h,w],i)=>{if(i<2)h.rotation.y=st*.45;w.rotation.x-=v*dt/.36})}}}
-
-/* ----- buildings and things to do ----- */
-function signTex(t,c){const k=document.createElement('canvas');k.width=512;k.height=128;const g=k.getContext('2d');g.fillStyle=c;g.fillRect(0,0,512,128);g.fillStyle='#fff';g.font='800 98px "Saira Extra Condensed",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,70,480);const x=new THREE.CanvasTexture(k);x.colorSpace=THREE.SRGBColorSpace;x.anisotropy=4;return x}
-/* where things stand, seen from the parking place: [what, to the right, along, sign, colour] */
-const PLACES=[['shop',32,18,'HATS','#8a3fc8'],['work',32,-6,'WORKSHOP','#2f6fd0'],['jobs',32,-30,'JOBS','#1f8a4c'],['race',-14,-34,'RACE','#d8301c'],['range',-2,-62,'TARGETS','#c87a10']];
-const RACE=[[190,120],[150,300],[87,420],[0,540],[0,260],[0,-60],[0,-330],[87,-420],[150,-260],[190,-90]];
+/* ----- buildings ----- */
 function buildBase(){ST=[{...RW,n:'Main base',main:true,hub:205,wall:262,half:300,len:1200},...XS.map((q,i)=>({...q,n:STN[i],hub:70,wall:126,half:72,len:900}))];
- const stall=new THREE.MeshStandardMaterial({color:0xd9d8d0,roughness:.8}),wood=new THREE.MeshStandardMaterial({color:0x8a6238,roughness:.9}),grey=new THREE.MeshStandardMaterial({color:0x7d8684,roughness:.7,side:THREE.DoubleSide}),dark=new THREE.MeshStandardMaterial({color:0x17191a,roughness:.9}),glass=new THREE.MeshStandardMaterial({color:0x1b2a30,roughness:.1,metalness:.6,emissive:0xffc98a,emissiveIntensity:.5}),net_=new THREE.MeshStandardMaterial({color:0xf4f2ea,roughness:.8,wireframe:true}),gold=new THREE.MeshStandardMaterial({color:0xffc21f,roughness:.25,metalness:.8,emissive:0x8a5a00,emissiveIntensity:.8});
- const coinG=new THREE.CylinderGeometry(.55,.55,.12,24).rotateX(Math.PI/2);
+ const stall=new THREE.MeshStandardMaterial({color:0xd9d8d0,roughness:.8}),grey=new THREE.MeshStandardMaterial({color:0x7d8684,roughness:.7,side:THREE.DoubleSide}),glass=new THREE.MeshStandardMaterial({color:0x1b2a30,roughness:.1,metalness:.6,emissive:0xffc98a,emissiveIntensity:.5});
  for(const q of ST){const G=q.g=new THREE.Group();G.position.set(q.x,q.y,q.z);G.rotation.y=-q.a;scene.add(G);const add=(g,m)=>{const x=new THREE.Mesh(g,m);x.castShadow=x.receiveShadow=true;G.add(x);return x},H=q.hub;
   if(!q.main){const g_=[],t=q.wall;const ar=new THREE.CylinderGeometry(16,16,34,26,1,true,0,Math.PI).rotateX(Math.PI/2).rotateY(Math.PI/2).scale(1,.62,1).translate(t+20,0,42);add(ar,grey);add(new THREE.CircleGeometry(16,26,0,Math.PI).scale(1,.62,1).rotateY(-Math.PI/2).translate(t+37,0,42),grey);
    add(merge([bxg(8,4,22,t+8,2,-6),bxg(5,13,5,t+8,6.5,-34),bxg(7.4,.8,7.4,t+8,17,-34)]),stall);add(merge([bxg(6.6,3.2,6.6,t+8,14.8,-34),bxg(.2,1.4,18,t+3.95,2.4,-6)]),glass);add(merge([cyl(2.6,5,t+12,2.5,-54,'y',20),cyl(2.6,5,t+12,2.5,-61,'y',20)]),grey);
    const P_=[],C_=[],L=(c,s,k,y=.5)=>{P_.push(c,y,-s);C_.push(...k,0)};for(let s=-900;s<=900;s+=60)for(const c of[-19.5,19.5])L(c,s,Math.abs(s)>650?[1,.62,.2]:[1,.86,.62]);for(let c=-16;c<=16;c+=4){L(c,906,[1,.1,.05]);L(c,-906,[.12,1,.35])}for(let i=0;i<=6;i++)for(const s of[-70,70])L(20+i*16,s,[.12,.3,1]);L(t+8,-34,[1,.1,.05],18.5);
    const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));lg.setAttribute('aC',new THREE.Float32BufferAttribute(C_,4));const pt_=new THREE.Points(lg,navM);pt_.layers.set(1);pt_.frustumCulled=false;G.add(pt_);q.far=[pt_]}
-  // stalls
-  q.places=[];for(const[k,dc,ds,t,c]of PLACES){const x=H+dc,z=-ds,m=new THREE.MeshStandardMaterial({color:c,roughness:.7,side:THREE.DoubleSide});add(merge([bxg(1.1,1.0,3.6,x,.5,z),bxg(.12,2.7,.12,x-1.1,1.35,z-1.9),bxg(.12,2.7,.12,x-1.1,1.35,z+1.9),bxg(.12,3.1,.12,x+1.1,1.55,z-1.9),bxg(.12,3.1,.12,x+1.1,1.55,z+1.9)]),wood);const ro=new THREE.PlaneGeometry(2.9,4.4).rotateX(-Math.PI/2).rotateZ(.14).translate(x,2.9,z);add(ro,m);const sg=add(new THREE.PlaneGeometry(4.2,1.05).rotateY(-Math.PI/2).translate(x-1.5,3.5,z),new THREE.MeshStandardMaterial({map:signTex(t,c),roughness:.7,side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:signTex(t,c),emissiveIntensity:.25}));sg.castShadow=false;q.places.push({k,p:stPos(q,x-1.6,ds),t})}
-  // trampoline
-  {const x=H+22,z=-46;add(new THREE.TorusGeometry(3,.16,10,40).rotateX(Math.PI/2).translate(x,.8,z),new THREE.MeshStandardMaterial({color:0x2f7fe0,roughness:.5}));add(new THREE.CylinderGeometry(2.9,2.9,.06,36).translate(x,.76,z),dark);add(merge([0,1,2,3,4,5].map(i=>cyl(.07,.8,x+Math.cos(i*1.047)*3,.4,z+Math.sin(i*1.047)*3))),grey);q.tramp=stPos(q,x,46)}
-  // football: two goals and a ball
-  {const s0=q.main?-115:112,z=-s0;q.pitch={c:H-6,s:s0};for(const m of[1,-1]){const x=H-6+m*22;add(merge([cyl(.08,2.6,x,1.3,z-4),cyl(.08,2.6,x,1.3,z+4),cyl(.08,8,x,2.6,z,'z')]),stall);add(bxg(1.6,2.5,7.9,x+m*.85,1.25,z),net_).castShadow=false}
-   q.ball={m:new THREE.Mesh(new THREE.IcosahedronGeometry(.42,2),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5,flatShading:true})),p:stPos(q,H-6,s0,.42),v:V3()};q.ball.m.castShadow=true;scene.add(q.ball.m);q.ball.sh=new THREE.Mesh(blobG,blobM);scene.add(q.ball.sh);q.goals=0;q.ball.m.position.copy(q.ball.p);q.ball.sh.position.copy(q.ball.p);q.ball.sh.position.y-=.38}
-  // targets of the shooting game
-  q.targets=[];for(let i=0;i<9;i++){const g=new THREE.Group(),t=document.createElement('canvas');const r=add(new THREE.CylinderGeometry(1,1,.12,28).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({map:ringTex(),roughness:.6}));G.remove(r);g.add(r);g.visible=false;scene.add(g);q.targets.push({g,m:r.material,t:0,p:stPos(q,H-26-(i%3)*13,-62+(i-4)*4.2-(i%3)*2,1.6+(i*7%5)*.7)})}
-  // the car, waiting beside the race stall
-  q.car={o:makeCar(q.main?'#ff6a2b':['#2f7fe0','#39a83f','#c838a0'][ST.indexOf(q)-1]),v:0,st:0};carHome(q);
-  // coins to find
-  q.coins=[];const rn=zRnd(Math.round(q.x*7+q.z*13));for(let i=0;i<12;i++){let c,s,n=0;do{c=H-45+rn()*(q.wall-H+36);s=(rn()-.5)*(q.main?460:300)}while(n++<30&&PLACES.some(p=>Math.hypot(H+p[1]-c,p[2]-s)<6));const m=new THREE.Mesh(coinG,gold);const p=stPos(q,c,s);p.y=groundH(p.x,p.z)+(i%4==3?3.2:1.1);m.position.copy(p);scene.add(m);q.coins.push({m,p,on:true})}
-  }
- // gates of the car race, moved to the airfield where it is driven
- gateG=[0,1].map(i=>{const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:i?0x777777:0xffd08a,emissive:i?0x222222:0xff7a1a,emissiveIntensity:i?.3:1.6,roughness:.5});g.add(new THREE.Mesh(merge([cyl(.22,4.4,-6,2.2,0),cyl(.22,4.4,6,2.2,0),bxg(12.4,1,.3,0,4.4,0)]),m));g.visible=false;scene.add(g);return g})}
-let gateG=[],ringT=null;function ringTex(){if(ringT)return ringT;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');['#fff','#d8301c','#fff','#d8301c','#ffd21f'].forEach((h,i)=>{g.fillStyle=h;g.beginPath();g.arc(64,64,64-i*13,0,7);g.fill()});ringT=new THREE.CanvasTexture(c);ringT.colorSpace=THREE.SRGBColorSpace;return ringT}
-function carHome(q){const p=stPos(q,q.hub-19,-26);p.y=groundH(p.x,p.z);Object.assign(q.car,{p,y:-q.a,v:0,st:0});q.car.o.set(p,-q.a,0,0,0)}
+  }}
 
-/* ----- jobs: take something to another airfield ----- */
-const GOODS=['Pizza','Mail','Penguin food','Rubber ducks','Birthday cake','Secret box','Spare wheels','Ice cream','Teddy bears','Football boots','Party balloons','Hot chocolate'];let JOB=null;
-function newJob(q){const o=ST.filter(x=>x!==q);if(!o.length)return null;const to=o[Math.random()*o.length|0],d=Math.hypot(to.x-q.x,to.z-q.z);return{what:GOODS[Math.random()*GOODS.length|0],to,from:q,pay:Math.round(d/1000*7+20),d,t:0}}
 const slowNow=()=>P&&P.alive&&(P.parked||P.gnd&&P.speed<2);
-function jobStep(dt){if(!JOB)return;JOB.t+=dt;if(slowNow()&&!P.auto&&!P.deck&&nearSt().q===JOB.to&&onBase(P.pos)){const fast=JOB.t<JOB.d/95+45,n=JOB.pay+(fast?Math.round(JOB.pay*.4):0);say(`${JOB.what} delivered. ${n} coins`+(fast?', with a tip for speed':''),4);earn(n);snd.bp(880,.12,.12);later(.16,()=>snd.bp(1320,.3,.12));JOB=null}}
 
 /* ----- landing and taking off by itself ----- */
 const bez=(A,B,C,D,t,o)=>{const u=1-t;return o.set(0,0,0).addScaledVector(A,u*u*u).addScaledVector(B,3*u*u*t).addScaledVector(C,3*u*t*t).addScaledVector(D,t*t*t)},qA=new THREE.Quaternion(),fA=V3();
@@ -116,7 +82,7 @@ function autoStep(dt){const A=P.auto,k=inp.k,go=k.KeyW||k.ShiftLeft||k.ShiftRigh
  else if(A.k=='roll'){A.v=Math.max(20,A.v-13*dt);P.thr=0;P.bk=1;p.copy(P.pos).addScaledVector(A.dir,A.v*dt);p.y=A.q.y+2.02;autoPose(p,dt,1);if(A.v<=20){A.k='taxi';A.A=P.pos.clone();A.D=stPos(A.q,A.q.hub,0,2.02);const c=A.A.distanceTo(A.D)*.42;A.B=A.A.clone().addScaledVector(A.dir,c);A.C=A.D.clone().addScaledVector(A.dir,-c);A.u=0}}
  else if(A.k=='taxi'){P.bk=0;const L0=bez(A.A,A.B,A.C,A.D,A.u,V3()),L1=bez(A.A,A.B,A.C,A.D,Math.min(1,A.u+.004),V3()),len=Math.max(1,L0.distanceTo(L1)/.004),left=(1-A.u)*len;A.v+=clamp(Math.min(26,Math.sqrt(left*7)+1)-A.v,-9*dt,9*dt);A.u=Math.min(1,A.u+A.v*dt/len);bez(A.A,A.B,A.C,A.D,A.u,p);p.y=A.q.y+2.02;autoPose(p,dt,1);P.ft=0;P.thr=.12;if(A.u>=.999)return parkAt(A.q,true),true}
  else{/* take off */A.v+=27*dt;P.thr=1;P.ab=lerp(P.ab,1,dt*2);const up=smooth(78,104,A.v);A.nose=.02;p.copy(P.pos).addScaledVector(A.dir,A.v*dt);p.y+=A.v*dt*.17*up;p.y=Math.max(p.y,groundH(p.x,p.z)+2.02);if(up>0){P.gnd=false}autoPose(p,dt,up<=0);shake=Math.max(shake,.12);const agl=p.y-Math.max(0,groundH(p.x,p.z));if(agl>14)P.gt=0;if(agl>75){P.auto=null;P.parked=P.lined=false;P.gt=P.ft=0;P.speed=A.v;P.eng=1;P.gnd=false;P.safe=1.5;P.air=9;P.tip=4;inp.pitch=.17;inp.sx=inp.sy=0;P.vel.copy(P.f).multiplyScalar(A.v);say('You have control',2);if(NET.on)netLook()}}
- P.speed=A.v;P.safe=A.k=='in'?P.safe:1;P.agl=P.pos.y-Math.max(0,groundH(P.pos.x,P.pos.z));P.mach=P.speed/335;if(P.auto)snd.fly(P.thr,P.speed,P.ab,smooth(120,10,P.agl),P.sp.prop,P.tone);return true}
+ P.speed=A.v;if(A.k!='in'||P.pos.distanceTo(A.td)<3000)P.safe=1;P.agl=P.pos.y-Math.max(0,groundH(P.pos.x,P.pos.z));P.mach=P.speed/335;if(P.auto)snd.fly(P.thr,P.speed,P.ab,smooth(120,10,P.agl),P.sp.prop,P.tone);return true}
 function still(q){P.vel.set(0,0,0);P.w.set(0,0,0);P.speed=0;P.thr=P.eng=P.ab=P.bk=0;P.gp=P.gt=1;P.gnd=true;P.ev=null;P.air=0;P.stall=P.aoa=P.gl=0;P.auto=null;P.parked=fly!='real';P.hold=0;P.flown=false;P.trap=P.cat=0;P.deck=false;P.f.copy(fw(P.q));inp.yaw=-q.a;inp.pitch=0;P.cq=null;P.ls=0;P.ac=0}
 function service(){P.fuel=P.bf=1;P.hp=100;fixParts(P);rearm();flN=P.nf}
 function parkAt(q,hello){P.pos.copy(stPos(q,q.hub,0,2.02));P.q.setFromAxisAngle(Y1,-q.a);still(q);P.lined=false;P.fp=P.ft=0;P.tip=4;service();if(hello)say(`Welcome to ${q.n}. Press ${useN()} to get out`,4)}
@@ -125,90 +91,65 @@ function lineUp(q){P.pos.copy(stPos(q,0,-(q.len-70),2.02));P.q.setFromAxisAngle(
 
 /* ----- on foot. FT is there while you are out of the plane ----- */
 let FT=null,FTp=V3();
+const landMax=()=>gm=='dog'||gm=='mis'?20000:8000;
 /* the T key, in the plane */
 function useKey(){if(mode!='play'||!P.alive)return;if(FT)return footUse();if(P.auto){if(P.auto.k=='in'){P.auto=null;P.gt=P.ft=0;P.thr=.6;P.vel.copy(P.f).multiplyScalar(P.speed);feedAdd('You have control')}return}
- if(P.deck||P.cat)return say('You can get out at an airfield',2);if(gm=='mis')return say('Finish the mission first',2);if(gm=='dog'&&foes.some(e=>e.alive))return say('Shoot them all down first, then land',2.5);
- if(P.gnd)return P.speed<2.5?getOut():say('Stop first',1.5);const n=nearSt();if(n.d>(gm=='dog'?20000:8000))return say(`${n.q.n} is ${(n.d/1000).toFixed(0)} km away. Fly closer to land`,3);autoLand(n.q)}
+ if(P.deck||P.cat)return say('You can get out at an airfield',2);if(!canLand())return say('Finish the mission first',2);
+ if(P.gnd)return P.speed<2.5?getOut():say('Stop first',1.5);const n=nearSt();if(n.d>landMax())return say(`${n.q.n} is ${(n.d/1000).toFixed(0)} km away. Fly closer to land`,3);autoLand(n.q)}
 function getOut(at,yaw){const q=nearSt().q,D=paintOf(plane);snd.quiet();inp.k={};inp.gun=false;tgt=null;lock=0;P.thr=0;P.ab=0;viewCam(0);if(!P.parked&&fly=='real'){P.vel.set(0,0,0);P.speed=0}
- const p=at||V3(4.4,0,-6).applyQuaternion(P.q).add(P.pos);p.y=groundH(p.x,p.z);FT={q,p,yaw:yaw??-q.a-1.57,cy:yaw??-q.a-1.57,cp:-.16,v:0,vy:0,air:false,man:makeMan(D),bud:null,car:null,act:null,near:null,job:JOB?null:newJob(q),t:0};const b=kitOf(D).p.bud;if(b){FT.bud=makeBud(b);FT.bud.p.set(p.x+1.5,p.y,p.z+1)}
- footCam(9);if(!footHello){footHello=true;say(touch?'Drag on the left to walk. Try the stalls!':pd.use?'Walk with the left stick. Try the stalls!':`Walk with ${['fast','rl','slow','rr'].map(k=>keyName(kb[k][0])).join(' ')}. Try the stalls!`,5)}}
+ const p=at||V3(6.5,0,-9).applyQuaternion(P.q).add(P.pos);yaw??=Math.atan2(p.x-P.pos.x,p.z-P.pos.z);p.y=groundH(p.x,p.z);FT={q,p,yaw,cy:yaw,cp:-.16,v:0,vy:0,air:false,man:makeMan(D),bud:null,t:0};footTouch(true);const b=kitOf(D).p.bud;if(b){FT.bud=makeBud(b);FT.bud.p.set(p.x+1.5,p.y,p.z+1)}
+ footCam(9);if(!footHello){footHello=true;say(touch?'Drag on the left to walk':pd.use?'Walk with the left stick':`Walk with ${['fast','rl','slow','rr'].map(k=>keyName(kb[k][0])).join(' ')}`,4)}}
 let footHello=false,shAt=-1e9;
 /* what to press, in words */
-const useN=()=>touch?'Use':keyOr('use'),footN=()=>touch?'Use':keyOr(pd.use?'use':'mis'),goN=()=>touch?'Boost':keyOr('fast');
-const footKey=id=>{if(id=='use'||id=='mis')footUse()};
-function footEnd(){if(!FT)return;if(FT.act)actEnd(true);FT.man.free();FT.bud?.free();FT=null;netSend({t:'g',a:0})}
+const useN=()=>touch?(FT?'Change':'Land'):keyOr('use'),footN=()=>touch?'Get in':keyOr('mis'),goN=()=>touch?'Boost':keyOr('fast');
+const footKey=id=>{if(id=='use')footUse();else if(id=='mis')footIn()};
+/* on a touch screen the same buttons do other things on foot */
+const footTouch=on=>{for(const[id,a,b]of[['tU','Land','Change'],['tM','Missile','Get in'],['tG','Gun','Jump'],['tB','Boost','Run']])$(id).textContent=on?b:a;$('tF').hidden=on};
+function footEnd(){if(!FT)return;footTouch(false);FT.man.free();FT.bud?.free();FT=null;netSend({t:'g',a:0})}
 /* back in the seat */
 function board(){const q=FT.q,near=Math.hypot(P.pos.x-q.x,P.pos.z-q.z)<2500&&onBase(P.pos);snd.quiet();footEnd();if(near){service();lineUp(q)}else if(fly!='real'){P.parked=true}viewCam(view=='in'?1:0);inp.k={};say(`Hold ${goN()} to take off`,3)}
 function footLook(e){const k=.0024*SENS[sens].k;FT.cy-=clamp(e.movementX,-200,200)*k;FT.cp=clamp(FT.cp-clamp(e.movementY,-200,200)*k,-1.1,.7)}
 const flat2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 /* walls you cannot walk through */
-function solid(p){for(const q of ST){const l=stLoc(q,p);if(Math.abs(l.s)>q.half+20||l.c<q.hub-40||l.c>q.wall+60)continue;for(const[,dc,ds]of PLACES)if(Math.abs(l.c-q.hub-dc)<1.1&&Math.abs(l.s-ds)<2.2)return true;if(l.c>q.wall-1){if(q.main&&[190,70,-50].some(s=>Math.abs(l.s-s)<18)||!q.main&&Math.abs(l.s+42)<13)return l.c>q.wall+32;return true}}return groundH(p.x,p.z)<-.5}
-function footNear(){const F=FT;if(F.car)return F.act?null:{k:'exit',t:'Get out of the car',p:F.car.p,race:flat2(F.p,F.q.places[3].p)<9};let b=null,bd=1e9;const c=(k,p,r,t)=>{const d=flat2(F.p,p);if(d<r&&d<bd){bd=d;b={k,p,t}}};
- c('fly',P.pos,9,'Get in the plane');for(const q of ST)if(flat2(F.p,q)<2200){c('car',q.car.p,3.6,'Drive');for(const s of q.places)c(s.k,s.p,4,{shop:'Hats, friends and pilots',work:'Change your plane',race:'Start a car race'+(recs.race?`   Best ${recs.race.toFixed(1)} s`:''),range:'Shoot targets'+(recs.range?`   Best ${recs.range}`:''),jobs:JOB?`Drop the job: ${JOB.what} to ${JOB.to.n}`:F.job?`Take job: ${F.job.what} to ${F.job.to.n}, ${(F.job.d/1000).toFixed(0)} km, ${F.job.pay} coins`:'No jobs here'}[s.k])}return b}
-function footUse(){const F=FT;if(!F)return;if(F.act){if(F.act.k=='race'&&F.act.t<-.1)return;actEnd();return}const n=F.near;if(!n)return;snd.bp(700,.06,.07);
- if(n.k=='fly')board();else if(n.k=='car')carIn(nearCar());else if(n.k=='exit'){if(n.race)return raceStart();carOut()}else if(n.k=='shop')shopFromGround('pilot');else if(n.k=='work')shopFromGround('part');else if(n.k=='race')raceStart();else if(n.k=='range')rangeStart();
- else if(n.k=='jobs'){if(JOB){feedAdd('Job dropped');JOB=null;F.job=newJob(F.q)}else if(F.job){JOB=F.job;F.job=null;say(`Fly the ${JOB.what.toLowerCase()} to ${JOB.to.n}`,4)}}}
-const nearCar=()=>ST.reduce((a,b)=>flat2(FT.p,a.car.p)<flat2(FT.p,b.car.p)?a:b).car;
-function carIn(c){FT.car=c;const h=kitOf(paintOf(plane)).p.car;if(h)c.o.M.color.set(h);FT.cy=c.y;FT.cp=-.2;c.v=0}
-function carOut(){const c=FT.car;FT.car=null;c.v=0;snd.quiet();FT.p.copy(c.p).add(V3(-Math.cos(c.y)*1.9,0,Math.sin(c.y)*1.9));FT.yaw=c.y}
-/* games */
-function raceStart(){const F=FT,q=F.q;if(F.car&&F.car!==q.car)carOut();carHome(q);const f=q.hub/205,P_=RACE.map(([c,s])=>stPos(q,q.main?c:Math.max(c*f,c?18:0),s));P_.forEach(p=>p.y=groundH(p.x,p.z));carIn(q.car);F.act={k:'race',q,P:P_,i:0,t:-3,n:4};say('Ready',1)}
-function rangeStart(){FT.act={k:'range',q:FT.q,t:30,pts:0,hits:0,nx:.4,cd:0};FT.cy=-FT.q.a+Math.PI/2;FT.cp=.0;FT.p.copy(stPos(FT.q,FT.q.hub-8,-62));FT.p.y=groundH(FT.p.x,FT.p.z);for(const t of FT.q.targets){t.t=0;t.g.visible=false}say('Shoot the targets!',2)}
-function actEnd(quiet){const A=FT?.act;if(!A)return;FT.act=null;if(A.k=='race')gateG.forEach(g=>g.visible=false);else{for(const t of A.q.targets)t.g.visible=false;if(!quiet&&A.t<=0){const n=A.hits*2+(A.pts>=200?15:0),b=record('range',A.pts);say(`${A.pts} points`+(b?'. New record!':''),4);if(n)earn(n,'Targets')}}if(!quiet&&!(A.k=='range'&&A.t<=0)&&!A.done)feedAdd('Stopped')}
-function raceStep(A,dt){const o=A.t;A.t+=dt;if(o<0){const n=Math.ceil(-A.t);if(n!=A.n){A.n=n;if(n>0)say(String(n),.9);snd.bp(n>0?660:1175,.16,.14);if(n<=0)say('Go!',1)}}
- const c=FT.car,g=A.P[A.i],b=A.P[A.i-1]||c.p,d=flat2(c.p,g),face=(m,i)=>{const p=A.P[i];m.visible=!!p;if(!p)return;const r=A.P[i-1]||A.home||(A.home=c.p.clone());m.position.copy(p);m.rotation.y=Math.atan2(p.x-r.x,p.z-r.z)};face(gateG[0],A.i);face(gateG[1],A.i+1);
- if(d<8.5){A.i++;snd.bp(988,.1,.12);if(A.i>=A.P.length){const r=record('race',+A.t.toFixed(1),1),n=A.t<50?60:A.t<70?40:25;A.done=true;say(`${A.t.toFixed(1)} seconds`+(r?'. New record!':''),4);earn(n,'Race');party(V3(c.p.x,c.p.y+9,c.p.z),V3(),'conf');actEnd()}else feedAdd(`Gate ${A.i} of ${A.P.length}`)}}
-const popRay=V3(),popD=V3();
-function rangeStep(A,dt){const F=FT;A.t-=dt;A.cd-=dt;A.nx-=dt;const up=A.q.targets.filter(t=>t.t>0);for(const t of A.q.targets){if(t.t<=0)continue;t.t-=dt;t.a=(t.a||0)+dt;const s=Math.min(1,t.a*7,t.t*7);t.g.visible=t.t>0;t.g.scale.setScalar(Math.max(.01,s*(t.gold?.62:1)));t.g.position.copy(t.p);t.g.position.y+=Math.sin(T*2+t.p.x)*(t.gold?1.1:.25);t.g.lookAt(F.p.x,F.p.y+1.6,F.p.z)}
- if(A.nx<0&&up.length<3){const f=A.q.targets.filter(t=>t.t<=0),t=f[Math.random()*f.length|0];if(t){t.t=rand(1.6,2.9);t.a=0;t.gold=Math.random()<.2;t.m.color.set(t.gold?'#ffc21f':'#ffffff')}A.nx=rand(.25,.7)}
- if((inp.k.Space||inp.gun)&&A.cd<0){A.cd=.17;camera.getWorldDirection(popD);const o=V3(.32,1.4,-.7).applyAxisAngle(Y1,F.yaw).add(F.p);popRay.copy(camera.position);let h=null,hd=1e9;for(const t of up){tv.subVectors(t.g.position,popRay);const a=tv.dot(popD);if(a>0&&a<hd&&Math.sqrt(Math.max(0,tv.lengthSq()-a*a))<(t.gold?.8:1.15)){h=t;hd=a}}
-  const e=h?h.g.position.clone():V3().copy(popRay).addScaledVector(popD,90),v=e.sub(o).normalize().multiplyScalar(260);streak(o,v,{l:h?Math.min(.5,hd/260):.35,len:4,w:.05,c:[13,8,2.6]});snd.gun();if(h){const g=h.gold?30:10;A.pts+=g;A.hits++;h.t=0;h.g.visible=false;hitT=.12;snd.bp(h.gold?1568:1175,.09,.14);for(let i=0;i<16;i++)puff(h.g.position,rv(9).clone(),{l:rand(.3,.8),s0:.3,s1:.12,a:1,c:h.gold?[1.6,1.1,.2]:[1.3,.3,.2],dr:1.4,g:-9});feedAdd('+'+g)}}
- if(A.t<=0)actEnd()}
-function ballStep(q,dt){const b=q.ball,F=FT,v=b.v;if(F&&F.q===q){const c=F.car,p=c?c.p:F.p,r=c?2.1:.95,dx=b.p.x-p.x,dz=b.p.z-p.z,d=Math.hypot(dx,dz)||1;if(d<r&&b.p.y-p.y<2){const s=c?Math.abs(c.v)*1.15+5:F.v*1.25+4;v.set(dx/d*s,c?5:3+F.v*.28,dz/d*s);snd.nz(.12,'lowpass',500,120,.5)}}
- if(v.lengthSq()<.0004&&!F)return;v.y-=13*dt;b.p.addScaledVector(v,dt);const g=groundH(b.p.x,b.p.z)+.42;if(b.p.y<g){b.p.y=g;v.y=Math.abs(v.y)>1.2?Math.abs(v.y)*.58:0;const k=Math.exp(-.9*dt);v.x*=k;v.z*=k;if(Math.hypot(v.x,v.z)<.15)v.x=v.z=0}
- b.m.rotateOnWorldAxis(tv.set(v.z,0,-v.x).normalize(),Math.hypot(v.x,v.z)*dt/.42);b.m.position.copy(b.p);b.sh.position.set(b.p.x,g-.38,b.p.z);const l=stLoc(q,b.p),dc=l.c-q.pitch.c,ds=l.s-q.pitch.s;
- if(Math.abs(dc)>22&&Math.abs(dc)<24.5&&Math.abs(ds)<4&&b.p.y<g+2.2){q.goals++;say('Goal!',2);earn(5,'Goal');party(V3(b.p.x,b.p.y+6,b.p.z),V3(),'conf');snd.bp(1175,.3,.14)}else if(Math.abs(dc)<60&&Math.abs(ds)<60)return;b.p.copy(stPos(q,q.pitch.c,q.pitch.s,1.5));v.set(0,0,0)}
+function solid(p){for(const q of ST){const l=stLoc(q,p);if(Math.abs(l.s)>q.half+20||l.c<q.hub-40||l.c>q.wall+60)continue;if(l.c>q.wall-1){if(q.main&&[190,70,-50].some(s=>Math.abs(l.s-s)<18)||!q.main&&Math.abs(l.s+42)<13)return l.c>q.wall+32;return true}}return groundH(p.x,p.z)<-.5}
+/* beside the plane you can change it, or get back in */
+const atPlane=()=>FT&&flat2(FT.p,P.pos)<14,homeNow=()=>onBase(P.pos)&&!P.deck;
+function footUse(){if(!atPlane())return;snd.bp(700,.06,.07);if(!homeNow())return say('Land at an airfield to change your plane',3);shopFromGround('part')}
+const footIn=()=>{if(!atPlane())return;snd.bp(700,.06,.07);board()};
 function footStep(dt){const F=FT,k=inp.k,x=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0)+inp.rx,y=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0)+inp.ry*(pd.use&&padY=='down'?-1:1),run=k.ShiftLeft||k.ShiftRight||inp.ab;P.safe=2;F.t+=dt;
- if(!inp.locked&&inp.mouse&&!inp.stick&&!pd.use){const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.25);F.cy-=dz(inp.mx)*dt*2.6;F.cp=clamp(F.cp-dz(inp.my)*dt*1.5,-1.1,.7)}if(touch&&!F.car)F.cy-=inp.rx*dt*1.5;if(inp.pl){F.cy-=inp.pl[0]*dt*2.8;F.cp=clamp(F.cp-inp.pl[1]*dt*2,-1.1,.7)}
+ if(!inp.locked&&inp.mouse&&!inp.stick&&!pd.use){const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.25);F.cy-=dz(inp.mx)*dt*2.6;F.cp=clamp(F.cp-dz(inp.my)*dt*1.5,-1.1,.7)}if(touch)F.cy-=inp.rx*dt*1.5;if(inp.pl){F.cy-=inp.pl[0]*dt*2.8;F.cp=clamp(F.cp-inp.pl[1]*dt*2,-1.1,.7)}
  P.thr=0;P.ab=0;if(P.gnd||P.parked){P.vel.set(0,0,0);P.speed=0}
- if(F.car){const c=F.car,A=F.act,ok=!(A&&A.k=='race'&&A.t<0),top=run?46:32;let th=ok?clamp(y,-1,1):0;c.v+=(th>0?(1-Math.max(0,c.v)/top)*17*th:th<0?(c.v>0?-26:(1+c.v/9)*-10):-c.v*.55)*dt;if(k.Space)c.v*=Math.exp(-2.4*dt);
-  const wet=groundH(c.p.x,c.p.z)<.4;c.v*=Math.exp(-(wet?3:onBase(c.p)?.03:.16)*dt);c.st=lerp(c.st,-clamp(x,-1,1),1-Math.exp(-7*dt));c.y+=c.st*clamp(Math.abs(c.v)/7,0,1)*lerp(2.1,1.0,clamp(Math.abs(c.v)/45,0,1))*Math.sign(c.v||1)*dt;const n=tw.set(c.p.x-Math.sin(c.y)*c.v*dt,0,c.p.z-Math.cos(c.y)*c.v*dt).clone(),g=groundH(n.x,n.z);
-  if(solid(n)||flat2(n,P.pos)<3.4&&flat2(n,P.pos)<flat2(c.p,P.pos)||(g-c.p.y)>Math.abs(c.v)*dt*1.4+.4){if(Math.abs(c.v)>8){shake=.4;snd.nz(.3,'lowpass',700,120,.7)}c.v*=-.35}else{c.p.x=n.x;c.p.z=n.z;c.p.y=g}
-  c.o.set(c.p,c.y,c.v,c.st,dt);if(Math.abs(c.v)>9&&!onBase(c.p)&&Math.random()<dt*24)puff(tv.set(c.p.x+Math.sin(c.y)*1.6,c.p.y+.3,c.p.z+Math.cos(c.y)*1.6),V3(rand(-1,1),rand(.5,2),rand(-1,1)),{l:rand(.6,1.4),s0:.4,s1:rand(1.5,3),a:.35,c:MK==2?.9:[.36,.29,.2],dr:1.4});
-  F.p.copy(c.p);F.v=c.v;F.yaw=c.y;F.man.g.position.copy(c.p).add(V3(0,-.02,.42).applyEuler(c.o.g.rotation));F.man.g.rotation.copy(c.o.g.rotation);F.man.pose(0,dt,false,true);const d=((c.y-F.cy+9.4248)%6.28318+6.28318)%6.28318-3.14159;F.cy+=d*(1-Math.exp(-(Math.abs(c.v)>2?2.6:0)*dt));snd.fly(.10+Math.abs(c.v)/52,Math.abs(c.v)*2,0,0,true,'high')}
- else{const m=Math.min(1,Math.hypot(x,y)),aim=F.act?.k=='range',sp=aim?0:m*(run?13:6.2);F.v=lerp(F.v,sp,1-Math.exp(-10*dt));if(m>.05&&!aim){const w=F.cy+Math.atan2(-x,y);F.yaw=angTo(F.yaw,w,11*dt)}if(aim)F.yaw=F.cy;
-  const S=Math.sin(F.yaw),C=Math.cos(F.yaw),st=F.v*dt,n=V3(F.p.x-S*st,F.p.y,F.p.z-C*st);if(F.v>.05){if(!solid(n)||solid(F.p)){F.p.x=n.x;F.p.z=n.z}else{const a=V3(n.x,0,F.p.z),b=V3(F.p.x,0,n.z);if(!solid(a))F.p.x=n.x;else if(!solid(b))F.p.z=n.z}}
-  const q=F.q,tr=flat2(F.p,q.tramp)<2.9,g=tr?q.y+.8:groundH(F.p.x,F.p.z),jump=(k.Space&&!held.has('Mouse0')||touch&&inp.gun)&&!aim;if(!F.air){if(F.p.y>g+.9&&!tr)F.air=true;else F.p.y=g;if(jump||tr){F.vy=tr?7:5.6;F.air=true;if(tr)F.bn=7}}
-  if(F.air){F.vy-=14*dt;F.p.y+=F.vy*dt;if(F.p.y<g&&F.vy<0){F.p.y=g;if(tr){F.bn=Math.min(jump||F.bn<9?17:12,(F.bn||7)+1.6);F.vy=F.bn;snd.bp(180+F.bn*22,.16,.16)}else{F.air=false;F.vy=0;F.bn=0;for(let i=0;i<5;i++)puff(F.p,V3(rand(-2,2),rand(.3,1),rand(-2,2)),{l:.5,s0:.2,s1:.9,a:.3,c:.7})}}}
-  F.man.g.position.copy(F.p);F.man.g.rotation.set(0,F.yaw,0);F.man.pose(F.v,dt,F.air);if(aim)F.man.aim(1)}
- for(const q of ST)if(flat2(F.p,q)<2600)F.q=q;
+ const m=Math.min(1,Math.hypot(x,y));F.v=lerp(F.v,m*(run?13:6.2),1-Math.exp(-10*dt));if(m>.05)F.yaw=angTo(F.yaw,F.cy+Math.atan2(-x,y),11*dt);
+ const st=F.v*dt,n=V3(F.p.x-Math.sin(F.yaw)*st,F.p.y,F.p.z-Math.cos(F.yaw)*st);if(F.v>.05){if(!solid(n)||solid(F.p)){F.p.x=n.x;F.p.z=n.z}else{const a=V3(n.x,0,F.p.z),b=V3(F.p.x,0,n.z);if(!solid(a))F.p.x=n.x;else if(!solid(b))F.p.z=n.z}}
+ const g=groundH(F.p.x,F.p.z);if(!F.air){if(F.p.y>g+.9)F.air=true;else F.p.y=g;if(k.Space&&!held.has('Mouse0')||touch&&inp.gun){F.vy=5.6;F.air=true}}
+ if(F.air){F.vy-=14*dt;F.p.y+=F.vy*dt;if(F.p.y<g&&F.vy<0){F.p.y=g;F.air=false;F.vy=0;for(let i=0;i<5;i++)puff(F.p,V3(rand(-2,2),rand(.3,1),rand(-2,2)),{l:.5,s0:.2,s1:.9,a:.3,c:.7})}}
+ F.man.g.position.copy(F.p);F.man.g.rotation.set(0,F.yaw,0);F.man.pose(F.v,dt,F.air);for(const q of ST)if(flat2(F.p,q)<2600)F.q=q;
  // the friend trots behind
- if(F.bud){const b=F.bud,d=flat2(b.p,F.p),far=F.car?3.4:1.9;if(d>70)b.p.set(F.p.x+Math.sin(F.yaw)*3,0,F.p.z+Math.cos(F.yaw)*3);let v=d>far?Math.min(Math.abs(F.v)*1.15+2,(d-far)*4):0;if(v>.1){const w=Math.atan2(b.p.x-F.p.x,b.p.z-F.p.z);b.y=angTo(b.y,w,9*dt);b.p.x-=Math.sin(b.y)*v*dt;b.p.z-=Math.cos(b.y)*v*dt}b.v=lerp(b.v||0,v,.2);b.p.y=groundH(b.p.x,b.p.z);b.g.position.copy(b.p);b.g.position.y+=Math.abs(Math.sin(b.ph*.5))*Math.min(.16,b.v*.05);b.g.rotation.y=b.y;b.pose(b.v,dt)}
- for(const c of F.q.coins)if(c.on&&Math.hypot(c.p.x-F.p.x,c.p.z-F.p.z)<(F.car?2.4:1.4)&&c.p.y-F.p.y<3.4&&c.p.y-F.p.y>-1){c.on=c.m.visible=false;snd.bp(1318,.12,.10);const n=F.q.coins.filter(c=>c.on).length;earn(n?2:32,n?`Coin found, ${n} left here`:'You found them all!')}
- if(F.act){F.act.k=='race'?raceStep(F.act,dt):rangeStep(F.act,dt)}if(FT)FT.near=footNear()}
-function footCam(dt){const F=FT,aim=F.act?.k=='range',car=!!F.car,d=car?8.5:aim?3.4:5.2,q=qA.setFromEuler(hE.set(F.cp,F.cy,0,'YXZ'));tw.set(aim?.95:0,0,d).applyQuaternion(q).add(F.p);tw.y+=car?2.4:1.75;const g=Math.max(0,groundH(tw.x,tw.z))+.5;if(tw.y<g)tw.y=g;camera.position.lerp(tw,F.sn?1-Math.exp(-22*dt):1);if(camera.position.distanceTo(tw)>12)camera.position.copy(tw);F.sn=true;camera.quaternion.copy(q);shake=Math.max(0,shake-dt*1.9);camera.position.y+=rand(-shake,shake)*.12;fov=lerp(fov,car?62+Math.abs(F.v)*.28:60,1-Math.exp(-5*dt))}
+ if(F.bud){const b=F.bud,d=flat2(b.p,F.p);if(d>70)b.p.set(F.p.x+Math.sin(F.yaw)*3,0,F.p.z+Math.cos(F.yaw)*3);let v=d>1.9?Math.min(Math.abs(F.v)*1.15+2,(d-1.9)*4):0;if(v>.1){const w=Math.atan2(b.p.x-F.p.x,b.p.z-F.p.z);b.y=angTo(b.y,w,9*dt);b.p.x-=Math.sin(b.y)*v*dt;b.p.z-=Math.cos(b.y)*v*dt}b.v=lerp(b.v||0,v,.2);b.p.y=groundH(b.p.x,b.p.z);b.g.position.copy(b.p);b.g.position.y+=Math.abs(Math.sin(b.ph*.5))*Math.min(.16,b.v*.05);b.g.rotation.y=b.y;b.pose(b.v,dt)}}
+function footCam(dt){const F=FT,q=qA.setFromEuler(hE.set(F.cp,F.cy,0,'YXZ'));tw.set(0,0,5.2).applyQuaternion(q).add(F.p);tw.y+=1.75;const g=Math.max(0,groundH(tw.x,tw.z))+.5;if(tw.y<g)tw.y=g;camera.position.lerp(tw,F.sn?1-Math.exp(-22*dt):1);if(camera.position.distanceTo(tw)>12)camera.position.copy(tw);F.sn=true;camera.quaternion.copy(q);shake=Math.max(0,shake-dt*1.9);camera.position.y+=rand(-shake,shake)*.12;fov=lerp(fov,60,1-Math.exp(-5*dt))}
 
 /* the pilot stands beside the plane while you choose clothes, a hat and a friend */
 let pv_=null;function pilotView(on){const p=kitOf(shD()).p,key=on?JSON.stringify(p):'';if(pv_&&pv_.key!=key){pv_.man.free();pv_.bud?.free();scene.remove(pv_.d);pv_=null}if(!on)return;if(!pv_){const d=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.0,.12,40),M_hel0);d.receiveShadow=true;scene.add(d);pv_={key,man:makeMan(shD()),bud:p.bud?makeBud(p.bud):null,d}}
- const e=eyeOf(P),o=tv.set(e.x+2.5,e.y-1.35,e.z-.6).add(P.pos);pv_.d.position.copy(o).y-=.07;pv_.man.g.position.copy(o);pv_.man.g.rotation.y=2.3+Math.PI;pv_.man.pose(0,.016,false);if(pv_.bud){pv_.bud.g.position.set(o.x+.62,o.y,o.z-.42);pv_.bud.g.rotation.y=2.3+Math.PI}}
+ const e=eyeOf(P),o=tv.set(e.x+2.5,e.y-1.35,e.z-.6).applyQuaternion(P.q).add(P.pos),w=2*Math.atan2(P.q.y,P.q.w);if(shBack)o.y=groundH(o.x,o.z)+.12;pv_.d.position.copy(o).y-=.07;pv_.man.g.position.copy(o);pv_.man.g.rotation.y=2.3+Math.PI+w;pv_.man.pose(0,.016,false);if(pv_.bud){pv_.bud.g.position.copy(o).add(tw.set(.62,0,-.42).applyQuaternion(P.q));pv_.bud.g.rotation.y=2.3+Math.PI+w}}
 /* things that cost coins: buy once, wear for ever */
-function buy(k,v,O,then){const c=O[v][1],id=k+':'+v;if(c&&!owned.has(id)){if(coins<c){$('shmsg').textContent=`That costs ${c} coins. You have ${coins}. Earn more with jobs, races, targets and shooting down jets.`;return}coins-=c;owned.add(id);keep('fs_coins',coins);keep('fs_owned',JSON.stringify([...owned]));snd.init();snd.bp(988,.1,.1)}then()}
+function buy(k,v,O,then){const c=O[v][1],id=k+':'+v;if(c&&!owned.has(id)){if(coins<c){$('shmsg').textContent=`That costs ${c} coins. You have ${coins}. Earn more by shooting down jets and finishing missions.`;return}coins-=c;owned.add(id);keep('fs_coins',coins);keep('fs_owned',JSON.stringify([...owned]));snd.init();snd.bp(988,.1,.1)}then()}
+/* a new plane for the player, while the fight around it stays as it is */
+function swapPlane(){mis.forEach(endMis);mis=[];flares=[];tgt=null;lock=0;P.remove();newPlayer()}
+const hideFoes=on=>{for(const e of foes)if(!e.ground&&e.j)e.j.g.visible=!on};
 /* the workshop, entered from the ground: afterwards you stand where you were */
 let shBack=null;
-function shopFromGround(tab){const F=FT;for(const p of NET.P.values())dropFoe(p);shBack={q:F.q,p:F.p.clone(),yaw:F.yaw,home:onBase(P.pos)&&nearSt().q===F.q,pos:P.pos.clone(),rot:P.q.clone(),time:P.time,dist:P.dist};footEnd();document.exitPointerLock?.();openShop();setTab(tab)}
-function shopReturn(){const b=shBack;shBack=null;for(const p of NET.P.values())dropFoe(p);clearWorld();newPlayer();P.time=b.time;P.dist=b.dist;if(b.home)parkAt(b.q);else{P.pos.copy(b.pos);P.q.copy(b.rot);still(b.q);P.lined=false;service()}mode='play';panel('');getOut(b.p,b.yaw);if(NET.on)netLook();tell();shAt=performance.now();lockMouse()}
+function shopFromGround(tab){const F=FT;for(const p of NET.P.values())dropFoe(p);shBack={q:nearSt().q,p:F.p.clone(),yaw:F.yaw,time:P.time,dist:P.dist};footEnd();hideFoes(true);document.exitPointerLock?.();openShop();setTab(tab)}
+function shopReturn(){const b=shBack;shBack=null;for(const p of NET.P.values())dropFoe(p);swapPlane();hideFoes(false);P.time=b.time;P.dist=b.dist;parkAt(b.q);mode='play';panel('');if(flat2(b.p,P.pos)<25)getOut(b.p,b.yaw);else getOut();if(NET.on)netLook();tell();shAt=performance.now();lockMouse()}
 
 /* ----- other players on foot ----- */
 const WALK=new Map();let gAcc=0;
-function footGot(id,p,a){if(!a){const w=WALK.get(id);if(w)w.at=0;return}if(!Array.isArray(a)||a.length!=6||!a.every(Number.isFinite)||!fin3(a.slice(0,3)))return;let w=WALK.get(id);if(!w||w.D!==p.D){w?.man.free();WALK.set(id,w={...w,D:p.D,man:makeMan(p.D||lookOf(p.k)),p:V3(...a),y:a[3]})}w.to=V3(a[0],a[1],a[2]);w.ty=a[3];w.v=clamp(a[4],-50,50);w.kind=a[5]?1:0;w.at=netNow()}
-function walkers(dt){const n=netNow();for(const[id,w]of WALK){if(!NET.on||!NET.P.has(id)||n-w.at>1800){w.man.free();if(w.car)scene.remove(w.car.g);WALK.delete(id);continue}if(w.p.distanceTo(w.to)>30)w.p.copy(w.to);w.p.lerp(w.to,1-Math.exp(-9*dt));w.y=angTo(w.y,w.ty,9*dt);const m=w.man.g;m.position.copy(w.p);m.rotation.set(0,w.y,0);if(w.kind){w.car??=makeCar(w.D&&kitOf(w.D).p.car||'#8f9aa0');w.car.g.visible=true;w.car.set(w.p,w.y,w.v,0,dt);m.position.y-=.02}else if(w.car)w.car.g.visible=false;w.man.pose(w.v,dt,w.p.y>groundH(w.p.x,w.p.z)+1,!!w.kind)}
- if(FT&&NET.on&&NET.fly&&(gAcc+=dt)>.09){gAcc=0;netSend({t:'g',a:[...FT.p.toArray().map(v=>rN(v,100)),rN(FT.yaw,100),rN(FT.v),FT.car?1:0]})}}
+function footGot(id,p,a){if(!a){const w=WALK.get(id);if(w)w.at=0;return}if(!Array.isArray(a)||a.length!=6||!a.every(Number.isFinite)||!fin3(a.slice(0,3)))return;let w=WALK.get(id);if(!w||w.D!==p.D){w?.man.free();WALK.set(id,w={...w,D:p.D,man:makeMan(p.D||lookOf(p.k)),p:V3(...a),y:a[3]})}w.to=V3(a[0],a[1],a[2]);w.ty=a[3];w.v=clamp(a[4],-50,50);w.at=netNow()}
+function walkers(dt){const n=netNow();for(const[id,w]of WALK){if(!NET.on||!NET.P.has(id)||n-w.at>1800){w.man.free();WALK.delete(id);continue}if(w.p.distanceTo(w.to)>30)w.p.copy(w.to);w.p.lerp(w.to,1-Math.exp(-9*dt));w.y=angTo(w.y,w.ty,9*dt);const m=w.man.g;m.position.copy(w.p);m.rotation.set(0,w.y,0);w.man.pose(w.v,dt,w.p.y> groundH(w.p.x,w.p.z)+1)}
+ if(FT&&NET.on&&NET.fly&&(gAcc+=dt)>.09){gAcc=0;netSend({t:'g',a:[...FT.p.toArray().map(v=>rN(v,100)),rN(FT.yaw,100),rN(FT.v),0]})}}
 
 /* every frame */
-function baseStep(dt){if(!ST.length)return;walkers(dt);const c=FT?FT.p:camera.position;if(mode=='play')jobStep(dt);
- for(const q of ST){const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),n=d<3200;for(const o of q.g.children)o.visible=q.far?.includes(o)?d<16000:n||!q.main&&d<8000;q.car.o.g.visible=q.ball.m.visible=q.ball.sh.visible=n;if(!n){for(const k of q.coins)k.m.visible=false;continue}for(const k of q.coins){k.m.visible=k.on;k.m.rotation.y=T*2.4+k.p.x}if(mode=='play')ballStep(q,dt)}}
-/* new coins for a new flight */
-const baseNew=()=>{JOB=null;for(const q of ST){q.coins.forEach(c=>c.on=true);q.goals=0;carHome(q)}};
+function baseStep(dt){if(!ST.length)return;walkers(dt);
+ for(const q of ST){const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),n=d<3200;for(const o of q.g.children)o.visible=q.far?.includes(o)?d<16000:n||!q.main&&d<8000}}
 const focus=()=>FT?FTp.copy(FT.p):P.pos;
 
 /* ----- what the screen shows ----- */
@@ -217,13 +158,12 @@ function mark3(p,t,c=WARM,box){const q=proj(p);if(q.f){const w=t.length*4.4;for(
 function edgeArrow(p,X,Y,c=WARM){const q=proj(p);if(q.f&&q.x>30&&q.y>30&&q.x<hw-30&&q.y<hh-30)return;let dx=q.x-X,dy=q.y-Y;if(!q.f){dx=-dx;dy=-dy}const a=Math.atan2(dy,dx),r=Math.min(X,Y)*.72;cx.save();cx.translate(X+Math.cos(a)*r,Y+Math.sin(a)*r);cx.rotate(a);cx.fillStyle=c;cx.beginPath();cx.moveTo(17,0);cx.lineTo(-7,-10);cx.lineTo(-7,10);cx.fill();cx.restore()}
 const pill=(t,x,y,z=17)=>{cx.font=`700 ${z}px "B612 Mono",monospace`;const w=cx.measureText(t).width+28;cx.fillStyle='rgba(6,14,20,.72)';cx.fillRect(x-w/2,y-z-7,w,z+20);tx(t,x,y,z,'center','#fff',1)};
 const names=()=>{for(const[id,w]of WALK){const p=NET.P.get(id);if(p&&w.p.distanceTo(camera.position)<220)mark3(tv.set(w.p.x,w.p.y+2.5,w.p.z).clone(),p.n,'#fff')}};
-function flyHud(X,Y,sm){lbl=sm?[]:[-1,1].flatMap(s=>[0,20,40,60].map(o=>({x:hw/2+s*360,y:hh/2+o-8,w:62})));names();if(gm=='mis')return;const n=nearSt(),dog=gm=='dog'&&foes.some(e=>e.alive);tx(coins+' coins',sm?20:hw-20,sm?hh-14:34,15,sm?'left':'right',WARM,1);
- if(JOB){const p=V3(JOB.to.x,JOB.to.y+25,JOB.to.z);tx(`Job: ${JOB.what} to ${JOB.to.n}`,20,gm=='net'?hh*.42:120,14,'left',WARM,1);if(!P.gnd&&!P.parked){mark3(p,`${JOB.to.n} ${(P.pos.distanceTo(p)/1000).toFixed(1)} km`,WARM,1);edgeArrow(p,X,Y)}}
- if(dog)return;if(!P.gnd&&!P.parked)for(const q of ST)if(q!==JOB?.to&&!(q.main&&fly=='real')){const p=V3(q.x,q.y+25,q.z),d=P.pos.distanceTo(p);if(d>1400&&d<26000)mark3(p,`${q.n} ${(d/1000).toFixed(1)} km`,INK,1)}
- if(P.auto){if(P.auto.k=='in')pill(`Landing at ${P.auto.q.n}.  ${useN()}: stop landing`,X,hh*.84)}else if(slowNow()&&!P.deck&&!P.cat)pill(`${useN()}: get out     Hold ${goN()}: take off`,X,hh*.84);else if(!P.gnd&&n.d<(gm=='net'?4000:gm=='dog'?20000:8000))pill(`${useN()}: land at ${n.q.n}`,X,sm?hh*.86:hh*.88,15)}
-function footHud(X,Y,sm){const F=FT,A=F.act;lbl=[];names();tx(F.q.n,20,34,18,'left','#fff',1);tx(coins+' coins',20,58,15,'left',WARM,1);let y=80;if(JOB){tx(`Job: ${JOB.what} to ${JOB.to.n}`,20,y,13,'left',WARM);y+=20}const l=F.q.coins.filter(c=>c.on).length;tx(l?`Hidden coins left: ${l}`:'All coins found',20,y,13);if(NET.on)tx(roomN(),hw-20,34,15,'right','#fff',1);
- if(A?.k=='race'){const g=A.P[A.i];tx(`Gate ${A.i+1} of ${A.P.length}`,X,hh-92,18,'center','#fff',1);tx(Math.max(0,A.t).toFixed(1)+' s',X,hh-60,30,'center',WARM,1);if(g){const p=V3(g.x,g.y+6,g.z);mark3(p,Math.round(flat2(F.p,g))+' m');edgeArrow(p,X,Y)}tx(Math.round(Math.abs(F.v)*3.6)+' km/h',hw-20,hh-30,22,'right',INK,1)}
- else if(A?.k=='range'){cx.strokeStyle=hitT>0?'#fff':WARM;cx.lineWidth=2.2;ln(X-16,Y,X-5,Y,X+5,Y,X+16,Y,X,Y-16,X,Y-5,X,Y+5,X,Y+16);cx.lineWidth=1.6;tx(A.pts+' points',X,hh-84,26,'center','#fff',1);tx(Math.ceil(A.t)+' s left',X,hh-54,18,'center',WARM,1)}
- else{for(const s of F.q.places){const d=flat2(s.p,F.p);if(d<90&&d>7)mark3(V3(s.p.x,s.p.y+4.7,s.p.z),s.t+'  '+Math.round(d)+' m',INK)}const d=flat2(P.pos,F.p);if(d>12)mark3(V3(P.pos.x,P.pos.y+5,P.pos.z),'Your plane  '+Math.round(d)+' m');if(flat2(F.q.tramp,F.p)<90)mark3(V3(F.q.tramp.x,F.q.y+3,F.q.tramp.z),'Trampoline',INK);if(flat2(F.q.ball.p,F.p)<110)mark3(V3(F.q.ball.p.x,F.q.ball.p.y+1.4,F.q.ball.p.z),'Football',INK);
-  if(F.near)pill(`${footN()}: ${F.near.race?'Start a car race':F.near.t}`,X,hh*.80);if(F.car)tx(Math.round(Math.abs(F.v)*3.6)+' km/h',hw-20,hh-30,22,'right',INK,1)}
+/* few bullets or no missiles: time to land */
+const lowAmmo=()=>ammoN<ammoMax()*.2||mslN<1,canLand=()=>gm!='mis'||/radar|ships|base/.test(mi);
+function flyHud(X,Y,sm){lbl=sm?[]:[-1,1].flatMap(s=>[0,20,40,60].map(o=>({x:hw/2+s*360,y:hh/2+o-8,w:62})));names();if(!canLand())return;const n=nearSt(),fight=gm=='mis'||gm=='dog'&&foes.some(e=>e.alive),low=lowAmmo();if(gm!='mis')tx(coins+' coins',sm?20:hw-20,sm?hh-14:34,15,sm?'left':'right',WARM,1);
+ if(!P.gnd&&!P.parked&&(!fight||low))for(const q of ST){if(q.main&&fly=='real'&&!fight||fight&&q!==n.q)continue;const p=V3(q.x,q.y+25,q.z),d=P.pos.distanceTo(p);if(d>1400&&d<26000)mark3(p,`${q.n} ${(d/1000).toFixed(1)} km`,low?WARM:INK,1)}
+ if(P.auto){if(P.auto.k=='in')pill(`Landing at ${P.auto.q.n}.  ${useN()}: stop landing`,X,hh*.84)}else if(slowNow()&&!P.deck&&!P.cat)pill(`${useN()}: get out and change your plane     Hold ${goN()}: take off`,X,hh*.84,sm?11:17);else if(!P.gnd&&(!fight||low)&&n.d<landMax())pill((touch?'Land':`${useN()}: land`)+` at ${n.q.n}`+(low?' and reload':''),X,sm?hh*.86:hh*.88,15)}
+function footHud(X,Y,sm){const F=FT;lbl=[];names();tx(F.q.n,20,34,18,'left','#fff',1);tx(coins+' coins',20,58,15,'left',WARM,1);if(NET.on)tx(roomN(),hw-20,34,15,'right','#fff',1);
+ const d=flat2(P.pos,F.p);if(d>12)mark3(V3(P.pos.x,P.pos.y+5,P.pos.z),'Your plane  '+Math.round(d)+' m');
+ if(atPlane()&&!touch){const a=`${useN()}: change your plane`,b=`${footN()}: get in`;if(sm){pill(a,X,hh*.66);pill(b,X,hh*.66+44)}else pill(a+'     '+b,X,hh*.80)}
  feed.forEach((f,i)=>{cx.globalAlpha=clamp(f.l,0,1);tx(f.t,X,hh*(sm?.34:.31)+i*22,15,'center',WARM,1)});cx.globalAlpha=1}
