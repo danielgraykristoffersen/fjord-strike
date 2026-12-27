@@ -2,41 +2,56 @@
  One player makes a room and is its host; the others connect straight to that player's game. A small public service
  (PeerJS) is only used to find the room by its code. Each game flies its own aircraft and tells the rest where it is.
  The shooter says when bullets hit; the target decides about missiles and flares; the host keeps the score. */
-const NET={on:false,host:false,menu:false,fly:false,me:0,P:new Map(),peer:null,con:null,cons:new Map(),code:'',life:0,mn:0,win:10,left:600,wait:0,acc:0,dmg:new Map(),dpt:new Map()},NV=5,NMAX=8,netNow=()=>performance.now();
+const NET={on:false,host:false,menu:false,fly:false,me:0,P:new Map(),peer:null,con:null,cons:new Map(),code:'',life:0,mn:0,win:10,left:600,wait:0,acc:0,dmg:new Map(),dpt:new Map()},NV=60,NMAX=8,netNow=()=>performance.now();
 let nName='';try{nName=localStorage.fs_name||''}catch{}
 const cleanName=s=>String(s??'').replace(/[^\p{L}\p{N}_\-. ]/gu,'').trim().slice(0,12),fin3=a=>Array.isArray(a)&&a.length==3&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<4e4),rN=(v,k=10)=>Math.round(v*k)/k;
 const netMsg=t=>{$('nmsg').textContent=t};
-function netPanel(){$('nin').hidden=!NET.on;$('nout').hidden=NET.on;$('nback').parentNode.hidden=NET.on;$('code').textContent=NET.code;const u=$('plist');u.textContent='';for(const[id,p]of NET.P){const l=document.createElement('li');l.textContent=p.n+(id==NET.me?' (you)':'')+(id==1?', host':'')+', '+AIR[p.k].name+(p.fly?', flying':'');u.append(l)}}
+function netPanel(){$('nin').hidden=!NET.on;$('nout').hidden=NET.on;$('nback').parentNode.hidden=NET.on;$('code').textContent=isPub()?'Random lobby':NET.code;$('ncl').hidden=isPub();const u=$('plist');u.textContent='';for(const[id,p]of NET.P){const l=document.createElement('li');l.textContent=p.n+(id==NET.me?' (you)':'')+(id==1?', host':'')+', '+AIR[p.k].name+(p.fly?', flying':'');u.append(l)}}
 function openNet(){panel('net');$('nname').value=nName;netPanel()}
 function loadPeer(){if(window.Peer)return Promise.resolve();return new Promise((ok,no)=>{const s=document.createElement('script');if(window.desktop)s.src='./peerjs.min.js';else{s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';s.integrity='sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu';s.crossOrigin='anonymous'}s.onload=ok;s.onerror=()=>no(Error('load'));document.head.append(s)})}
 const noNet=()=>netMsg(window.desktop?'Could not reach the online service. Check the internet connection.':'Online does not work on this page. It works in the downloaded game.');
 function takeName(){nName=cleanName($('nname').value)||'Pilot '+(10+Math.random()*89|0);$('nname').value=nName;keep('fs_name',nName)}
 let netTry=0;
-async function hostRoom(){if(NET.busy)return;NET.busy=true;takeName();netMsg('Making a room');const my=++netTry;try{await loadPeer()}catch{NET.busy=false;return noNet()}
- const L='BCDFGHJKMNPQRSTVWXZ',code=[...crypto.getRandomValues(new Uint32Array(5))].map(v=>L[v%L.length]).join(''),p=NET.peer=new Peer('fjordstrike-'+code,{debug:0});const t=setTimeout(()=>{if(!NET.on&&my==netTry){netStop();noNet()}},15000);
- p.on('open',()=>{if(NET.on||NET.peer!==p)return;clearTimeout(t);NET.busy=false;Object.assign(NET,{on:true,host:true,me:1,code,left:600,wait:0});NET.P.set(1,{n:nName,k:plane,s:0,d:0,ping:0,heard:netNow()});netMsg('');netPanel()});
+/* ----- random lobbies: open rooms at eight fixed places that anyone can look for -----
+ Players there do not know each other, so everybody gets a made-up name, and stickers with text or pictures stay at home. */
+const SLOTS=[...'ABCDEFGH'].map(c=>'OPEN'+c),isPub=(c=NET.code)=>/^OPEN[A-H]$/.test(c),roomN=()=>isPub()?'Random lobby':'Room '+NET.code,pick_=a=>a[Math.random()*a.length|0],
+ callName=()=>pick_(['Fast','Brave','Happy','Tiny','Wild','Calm','Bold','Lucky','Loud','Jolly'])+' '+pick_(['Moose','Fox','Puffin','Owl','Bear','Wolf','Seal','Duck','Goat','Hare']);
+const inPaint=(D,k)=>{const o=cleanPaint(D,k);if(isPub())o.L=o.L.filter(l=>l.k!='pic'&&l.k!='text');return o};
+async function randomRoom(again=0){if(NET.busy||NET.on)return;NET.busy=true;netMsg('Looking for a lobby');const my=++netTry;try{await loadPeer()}catch{NET.busy=false;return noNet()}if(my!=netTry)return;
+ const p=NET.peer=new Peer({debug:0}),got=new Map(),gone=new Set();let end;const done=new Promise(r=>end=r),t=setTimeout(end,14000);
+ p.on('open',()=>{clearTimeout(t);setTimeout(end,8000);for(const s of SLOTS){const c=p.connect('fjordstrike-'+s,{serialization:'raw',reliable:false});if(!c)continue;c.on('open',()=>put(c,{t:'q',v:NV}));c.on('data',d=>{const m=unpack(c,d);if(m?.t!='i'||got.has(s))return;got.set(s,m);if(m.v===NV&&m.n<m.max)setTimeout(end,900);else if(got.size+gone.size>=SLOTS.length)end()})}});
+ p.on('error',e=>{if(e.type=='peer-unavailable'){const s=SLOTS.find(s=>String(e.message).includes(s));if(s)gone.add(s);if(got.size+gone.size>=SLOTS.length)end()}else if(!got.size)end(1)});
+ const bad=await done;clearTimeout(t);if(my!=netTry)return;const open_=p.open;try{p.destroy()}catch{}NET.peer=null;NET.busy=false;if(bad||!open_)return noNet();
+ // rather a lobby with people in it than an empty one
+ const L=[...got].filter(([,m])=>m.v===NV&&m.n<m.max).flatMap(([s,m])=>Array(clamp(m.n|0,1,8)).fill(s));if(L.length)return joinRoom(pick_(L));
+ const free=SLOTS.filter(s=>!got.has(s));if(!free.length)return netMsg('All random lobbies are full. Try again in a moment.');
+ // a place that was empty a moment ago but is taken now has a new host: look again
+ const next=i=>{const s=free[i];if(!s)return netMsg('No lobby found. Try again in a moment.');hostRoom(s,()=>gone.has(s)&&again<3?randomRoom(again+1):next(i+1))};next(0)}
+async function hostRoom(slot,taken){if(NET.busy)return;NET.busy=true;takeName();netMsg('Making a room');const my=++netTry;try{await loadPeer()}catch{NET.busy=false;return noNet()}
+ const L='BCDFGHJKMNPQRSTVWXZ',code=slot||[...crypto.getRandomValues(new Uint32Array(5))].map(v=>L[v%L.length]).join(''),p=NET.peer=new Peer('fjordstrike-'+code,{debug:0});const t=setTimeout(()=>{if(!NET.on&&my==netTry){netStop();noNet()}},15000);
+ p.on('open',()=>{if(NET.on||NET.peer!==p)return;clearTimeout(t);NET.busy=false;Object.assign(NET,{on:true,host:true,me:1,code,left:600,wait:0});NET.P.set(1,{n:slot?callName():nName,k:plane,s:0,d:0,ping:0,heard:netNow()});netMsg(slot?'You are the first one here. Press Fly, and others can join you.':'');netPanel()});
  p.on('connection',c=>{c.pid=0;c.tok=400;c.at=netNow();c.on('data',d=>hostData(c,d));c.on('close',()=>dropCon(c));c.on('error',()=>dropCon(c));setTimeout(()=>{if(!c.pid)c.close()},20000)});
  p.on('disconnected',()=>setTimeout(()=>{if(NET.peer===p&&!p.destroyed)try{p.reconnect()}catch{}},3000));
- p.on('error',e=>{if(NET.on)return;clearTimeout(t);netStop();if(e.type=='unavailable-id')hostRoom();else noNet()})}
+ p.on('error',e=>{if(NET.on)return;clearTimeout(t);netStop();if(e.type=='unavailable-id')taken?taken():hostRoom();else noNet()})}
 async function joinRoom(code){if(NET.busy)return;code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'');takeName();if(code.length!=5)return netMsg('The code is five letters.');$('ncode').value=code;NET.busy=true;netMsg('Looking for the room');const my=++netTry;try{await loadPeer()}catch{NET.busy=false;return noNet()}
  const p=NET.peer=new Peer({debug:0}),t=setTimeout(()=>{if(!NET.on&&my==netTry){netStop();netMsg('No answer from that room. Try again.')}},22000);
- p.on('open',()=>{if(NET.peer!==p||NET.con)return;const c=NET.con=p.connect('fjordstrike-'+code,{serialization:'raw',reliable:false});c.on('open',()=>{NET.code=code;put(c,{t:'hi',v:NV,n:nName,k:plane,D:netPaint()})});c.on('data',d=>{const m=unpack(c,d);if(m)clientData(m,t)});c.on('close',()=>{if(NET.con===c){clearTimeout(t);const was=NET.on;netStop();netMsg(was?'The room closed.':NET.no||'The room did not let you in.')}})});
- p.on('error',e=>{if(NET.on)return;clearTimeout(t);netStop();if(e.type=='peer-unavailable')netMsg('No room has that code.');else noNet()})}
+ p.on('open',()=>{if(NET.peer!==p||NET.con)return;const c=NET.con=p.connect('fjordstrike-'+code,{serialization:'raw',reliable:false});c.on('open',()=>{NET.code=code;put(c,{t:'hi',v:NV,n:isPub()?'':nName,k:plane,D:netPaint()})});c.on('data',d=>{const m=unpack(c,d);if(m)clientData(m,t)});c.on('close',()=>{if(NET.con===c){clearTimeout(t);const was=NET.on;netStop();netMsg(was?(isPub(code)?'The lobby closed. Press the button to find a new one.':'The room closed.'):NET.no||'The room did not let you in.')}})});
+ p.on('error',e=>{if(NET.on)return;clearTimeout(t);netStop();if(e.type=='peer-unavailable')netMsg(isPub(code)?'That lobby just closed. Press the button to find a new one.':'No room has that code.');else noNet()})}
 /* leave, or clean up after the room has gone */
 function netStop(){const p=NET.peer,fly=NET.on&&(mode=='play'||mode=='dying');NET.con=NET.peer=null;try{p?.destroy()}catch{}for(const x of NET.P.values()){dropFoe(x);noSkin(x)}NET.P.clear();NET.cons.clear();NET.dmg.clear();Object.assign(NET,{on:false,host:false,me:0,menu:false,fly:false,busy:false});if(fly){toMenu();openNet()}else netPanel()}
 /* long messages (paint jobs) travel in pieces */
 let chN=0;function put(c,m){if(!c?.open)return;const s=JSON.stringify(m);try{if(s.length<12000)return c.send(s);const i=++chN,n=Math.ceil(s.length/12000);for(let j=0;j<n;j++)c.send(JSON.stringify({t:'c',i,n,j,d:s.slice(j*12000,j*12000+12000)}))}catch{}}
 function unpack(c,s){if(typeof s!='string'||s.length>40000)return null;let m;try{m=JSON.parse(s)}catch{return null}if(!m||typeof m!='object')return null;if(m.t!='c')return m;if(!(m.n>1&&m.n<=42&&m.j>=0&&m.j<m.n&&Number.isInteger(m.j)&&typeof m.d=='string'))return null;const M=c.ch??=new Map();let q=M.get(m.i);if(!q){if(M.size>10)M.delete(M.keys().next().value);M.set(m.i,q={n:m.n,g:0,a:[]})}if(q.n!=m.n||q.a[m.j]!=null)return null;q.a[m.j]=m.d;if(++q.g<q.n)return null;M.delete(m.i);try{m=JSON.parse(q.a.join(''))}catch{return null}return m&&typeof m=='object'?m:null}
-const netPaint=()=>{const D=paintOf(plane);return JSON.stringify(D).length>460000?{...D,L:D.L.filter(l=>l.k!='pic')}:D};
+const netPaint=()=>{const D=paintOf(plane);return isPub()?{...D,L:D.L.filter(l=>l.k!='pic'&&l.k!='text')}:JSON.stringify(D).length>460000?{...D,L:D.L.filter(l=>l.k!='pic')}:D};
 /* ----- host ----- */
-const cast=(m,but)=>{for(const[id,c]of NET.cons)if(id!=but)put(c,m)},RELAY=new Set(['s','m','x','f','d','k','o']);
+const cast=(m,but)=>{for(const[id,c]of NET.cons)if(id!=but)put(c,m)},RELAY=new Set(['s','m','x','f','d','k','o','g']);
 function dropCon(c){if(!c.pid||NET.cons.get(c.pid)!==c)return;NET.cons.delete(c.pid);const p=NET.P.get(c.pid);if(p){dropFoe(p);noSkin(p);NET.P.delete(c.pid);cast({t:'l',f:c.pid});feedAdd(p.n+' left')}try{c.close()}catch{}roster();netPanel()}
 function hostData(c,s){const n=netNow();c.tok=Math.min(400,c.tok+(n-c.at)*.3);c.at=n;if(--c.tok<0)return dropCon(c);const m=unpack(c,s);if(!m||!NET.on)return;
- if(!c.pid){if(m.t!='hi')return;const no=w=>{put(c,{t:'no',w});setTimeout(()=>c.close(),600)};if(m.v!==NV)return no('Different game versions. Everyone needs the newest one.');if(NET.P.size>=NMAX)return no('That room is full.');let id=2;while(NET.P.has(id))id++;c.pid=id;NET.cons.set(id,c);let nm=cleanName(m.n)||'Pilot',i=2;const base=nm.slice(0,10);while([...NET.P.values()].some(p=>p.n==nm))nm=base+' '+i++;const k=Object.hasOwn(AIR,m.k)?m.k:'raven',p={n:nm,k,D:cleanPaint(m.D,k),s:0,d:0,ping:80,heard:n};
-  put(c,{t:'in',me:id,map:mapK,fly,r:rosterMsg()});for(const[q,o]of NET.P)put(c,{t:'k',f:q,k:o.k,D:q==1?netPaint():o.D});NET.P.set(id,p);cast({t:'k',f:id,k,D:p.D,n:nm},id);roster();feedAdd(nm+' joined');netPanel();return}
+ if(!c.pid){if(m.t=='q'&&isPub())return put(c,{t:'i',v:NV,n:NET.P.size,max:NMAX});if(m.t!='hi')return;const no=w=>{put(c,{t:'no',w});setTimeout(()=>c.close(),600)};if(m.v!==NV)return no('Different game versions. Everyone needs the newest one.');if(NET.P.size>=NMAX)return no('That room is full.');let id=2;while(NET.P.has(id))id++;c.pid=id;NET.cons.set(id,c);let nm=isPub()?callName():cleanName(m.n)||'Pilot',i=2;const base=nm.slice(0,10);while([...NET.P.values()].some(p=>p.n==nm))nm=base+' '+i++;const k=Object.hasOwn(AIR,m.k)?m.k:'raven',p={n:nm,k,D:inPaint(m.D,k),s:0,d:0,ping:80,heard:n};
+  put(c,{t:'in',me:id,map:mapK,ws:wsK,fly,r:rosterMsg()});for(const[q,o]of NET.P)put(c,{t:'k',f:q,k:o.k,D:q==1?netPaint():o.D});NET.P.set(id,p);cast({t:'k',f:id,k,D:p.D,n:nm},id);roster();netMsg('');feedAdd(nm+' joined');netPanel();return}
  const p=NET.P.get(c.pid);if(!p)return;p.heard=n;if(m.t=='p'){const r=n-m.c;if(r>=0&&r<5000)p.ping=lerp(p.ping,r,.3);return}
  if(m.t=='h'||m.t=='b'){m.f=c.pid;if(m.to==1)netGot(m);else if(NET.cons.has(m.to))put(NET.cons.get(m.to),m);return}
- if(!RELAY.has(m.t))return;m.f=c.pid;if(m.t=='k'){if(n-(p.kt||0)<700)return;p.kt=n;m.k=Object.hasOwn(AIR,m.k)?m.k:'raven';m.D=cleanPaint(m.D,m.k)}cast(m,c.pid);netGot(m)}
+ if(!RELAY.has(m.t))return;m.f=c.pid;if(m.t=='k'){if(n-(p.kt||0)<700)return;p.kt=n;m.k=Object.hasOwn(AIR,m.k)?m.k:'raven';m.D=inPaint(m.D,m.k)}cast(m,c.pid);netGot(m)}
 const rosterMsg=()=>({t:'r',l:rN(NET.left,1),w:NET.wait>0?1:0,P:[...NET.P].map(([id,p])=>[id,p.n,p.k,p.s,p.d,Math.round(p.ping),p.fly?1:0])});
 const roster=()=>{if(NET.host)cast(rosterMsg())};
 function tally(v,by){if(NET.wait>0)return;const p=NET.P.get(v),k=NET.P.get(by);if(p)p.d++;if(k&&by!=v){k.s++;if(k.s>=NET.win)endRound()}roster()}
@@ -45,7 +60,7 @@ function endRound(){const b=[...NET.P.values()].sort((a,b)=>b.s-a.s)[0];NET.wait
 function netSend(m){if(!NET.on)return;m.f=NET.me;if(!NET.host)return put(NET.con,m);if(m.to!=null&&(m.t=='h'||m.t=='b'))put(NET.cons.get(m.to),m);else cast(m)}
 function clientData(m,t){NET.heard=netNow();
  if(m.t=='no'){clearTimeout(t);NET.no=String(m.w||'').slice(0,90);netStop();netMsg(NET.no);NET.no='';return}
- if(m.t=='in'){clearTimeout(t);if(!Object.hasOwn(MAPS,m.map)||!Object.hasOwn(FLY,m.fly))return;if(m.map!=mapK){try{sessionStorage.fs_join=NET.code;window.name='fsmap:'+m.map}catch{}keep('fs_map',m.map);keep('fs_mode','net');$('msg').textContent='Travelling to '+MAPS[m.map].name;$('bar').firstChild.style.width='0';panel('load');try{NET.peer.destroy()}catch{}setTimeout(()=>location.reload(),300);return}
+ if(m.t=='in'){clearTimeout(t);if(!Object.hasOwn(MAPS,m.map)||!Object.hasOwn(FLY,m.fly)||!Object.hasOwn(WSZ,m.ws))return;if(m.map!=mapK||m.ws!=wsK){try{sessionStorage.fs_join=NET.code}catch{}keep('fs_map',m.map);keep('fs_ws',m.ws);keep('fs_mode','net');travel(m.map,m.ws,300);try{NET.peer.destroy()}catch{}return}
   NET.on=true;NET.busy=false;NET.host=false;NET.me=m.me|0;fly=m.fly;takeRoster(m.r);netMsg('');tell();netPanel();return}
  if(!NET.on){if(m.t=='k')(NET.early??=[]).push(m);return}if(NET.early){const q=NET.early;NET.early=null;q.forEach(netGot)}
  if(m.t=='p')return put(NET.con,m);if(m.t=='r')return takeRoster(m);netGot(m)}
@@ -53,28 +68,29 @@ function takeRoster(m){if(!Array.isArray(m?.P))return;NET.left=num(m.l,0,3600,60
 const noSkin=p=>{if(p.pil){for(const k in p.pil)p.pil[k].dispose();p.pil=null}if(!p.sk)return;freeAir(p.sk.A);M_wreck.drop(p.sk.m);p.sk.done();p.sk=null};
 const foeOf=id=>NET.P.get(id)?.e;
 function dropFoe(p){const e=p.e;if(!e)return;p.e=null;e.alive=false;e.remove();foes=foes.filter(x=>x!==e);if(tgt===e){tgt=null;lock=0}}
-function makeNetFoe(id,p){p.D??=lookOf(p.k);if(!p.sk)p.sk=new Skin(1536);if(p.sk.k!=p.k||p.sk.D!==p.D){p.sk.set(p.k,p.D);M_wreck.drop?.(p.sk.m)}const e=p.e=new Plane(p.sk.m,true,p.sk.A);dress(e.j,p.D,p.pil??=mkPil());Object.assign(e,{net:true,pid:id,name:p.n,max:100,skill:.5,B:[],off:1e9});foes.push(e);return e}
+function makeNetFoe(id,p){p.D??=lookOf(p.k);if(!p.sk)p.sk=new Skin(1536);if(p.sk.k!=p.k||p.sk.D!==p.D){p.sk.set(p.k,p.D);M_wreck.drop?.(p.sk.m)}const e=p.e=new Plane(p.sk.m,true,p.sk.A);dress(e.j,p.D,p.pil??=mkPil());addGear(e.j,e.j.m);Object.assign(e,{net:true,pid:id,name:p.n,max:100,skill:.5,B:[],off:1e9});foes.push(e);return e}
 /* state: time, place, attitude, speed, throttle, burner, hull, flags, G, life */
-const packMe=()=>[Math.round(netNow()),...P.pos.toArray().map(v=>rN(v)),...P.q.toArray().map(v=>rN(v,1e4)),...P.vel.toArray().map(v=>rN(v)),rN(fly=='real'?P.eng:P.thr,100),rN(P.ab,100),Math.ceil(P.hp),((inp.gun||inp.k.Space)&&!overheat&&!NET.menu?1:0)|(P.safe>0?2:0)|(P.smk?4:0)|P.lost<<3,rN(P.G),NET.life];
+const packMe=()=>[Math.round(netNow()),...P.pos.toArray().map(v=>rN(v)),...P.q.toArray().map(v=>rN(v,1e4)),...P.vel.toArray().map(v=>rN(v)),rN(fly=='real'?P.eng:P.thr,100),rN(P.ab,100),Math.ceil(P.hp),(!FT&&!P.auto&&!P.parked&&(inp.gun||inp.k.Space)&&!overheat&&!NET.menu?1:0)|(P.gp>.5?512:0)|(P.safe>0?2:0)|(P.smk?4:0)|P.lost<<3,rN(P.G),NET.life];
 function takeState(p,id,a){if(!Array.isArray(a)||a.length!=17||!a.every(Number.isFinite)||!fin3(a.slice(1,4))||!fin3(a.slice(8,11)))return;const L=a[16];if(L<=(p.dead??-1)||!NET.fly||mode!='play'&&mode!='dying')return;if(p.e&&p.lf!=L)dropFoe(p);const e=p.e||makeNetFoe(id,p),n=netNow();p.lf=L;p.fly=true;const o=n-a[0];e.off=e.off>1e8?o:Math.min(o,e.off+.4);e.seen=n;const s={t:a[0],p:V3(a[1],a[2],a[3]),q:new THREE.Quaternion(a[4],a[5],a[6],a[7]).normalize(),v:V3(a[8],a[9],a[10]).clampLength(0,900)};
  const B=e.B;let i=B.length;while(i&&B[i-1].t>s.t)i--;if(!i&&B.length||B[i-1]?.t==s.t)return;B.splice(i,0,s);if(B.length>30)B.shift();if(i==B.length-1){e.thr=clamp(a[11],0,1);e.ab=clamp(a[12],0,1);e.hp=clamp(a[13],0,100);e.fg=a[14]|0;e.G=clamp(a[15],-9,14)}if(B.length==1){e.pos.copy(s.p);e.q.copy(s.q);e.vel.copy(s.v)}}
 /* others are drawn a moment behind and then moved ahead along their speed, so they are smooth and still in the right place */
 function netFoe(e,dt){const n=netNow(),p=NET.P.get(e.pid);if(!p||n-e.seen>2600)return p?dropFoe(p):0;const B=e.B,rt=n-e.off-105;while(B.length>1&&B[1].t<=rt)B.shift();const a=B[0],b=B[1];let more=0;if(b&&rt>a.t){const u=(rt-a.t)/(b.t-a.t);e.pos.lerpVectors(a.p,b.p,u);e.q.slerpQuaternions(a.q,b.q,u);e.vel.lerpVectors(a.v,b.v,u)}else{e.pos.copy(a.p);e.q.copy(a.q);e.vel.copy(a.v);more=clamp((rt-a.t)/1000,0,.5)}
- e.pos.addScaledVector(e.vel,more+.105+clamp(((p.ping||0)+(NET.P.get(NET.me)?.ping||0))/2000,0,.25));e.smk=!!(e.fg&4);netParts(e);e.pd_=1;e.f.set(0,0,-1).applyQuaternion(e.q);e.speed=e.vel.length();e.w.x=clamp((e.G-1)*.07,-.5,1);e.w.z=0;e.show(dt);
+ e.pos.addScaledVector(e.vel,more+.105+clamp(((p.ping||0)+(NET.P.get(NET.me)?.ping||0))/2000,0,.25));e.smk=!!(e.fg&4);e.gp=lerp(e.gp,e.fg&512?1:0,1-Math.exp(-2*dt));netParts(e);e.pd_=1;e.f.set(0,0,-1).applyQuaternion(e.q);e.speed=e.vel.length();e.w.x=clamp((e.G-1)*.07,-.5,1);e.w.z=0;e.show(dt);
  if(e.fg&1){e.gs=(e.gs||0)-dt;if(e.gs<0){e.gs=.075;shoot(e,e.f.clone(),.004,'net')}}}
-function netTick(dt){if(!NET.on||!NET.fly)return;if(P?.alive&&mode=='play'){P.safe=Math.max(0,(P.safe||0)-dt);if(P.safe>0&&(inp.gun||inp.k.Space))P.safe=0;NET.acc+=dt;if(NET.acc>.048){NET.acc=NET.acc>.15?0:NET.acc-.048;netSend({t:'s',a:packMe()});for(const[id,d]of NET.dmg){const h=NET.dpt.get(id)||{};let w=-1,m=0;for(const k in h)if(h[k]>m){m=h[k];w=+k}netSend({t:'h',to:id,d:rN(d),w})}NET.dmg.clear();NET.dpt.clear()}}}
+function netTick(dt){if(!NET.on||!NET.fly)return;if(P?.alive&&mode=='play'){P.safe=Math.max(0,(P.safe||0)-dt);if(P.safe>0&&!FT&&!P.auto&&!P.parked&&(inp.gun||inp.k.Space))P.safe=0;NET.acc+=dt;if(NET.acc>.048){NET.acc=NET.acc>.15?0:NET.acc-.048;netSend({t:'s',a:packMe()});for(const[id,d]of NET.dmg){const h=NET.dpt.get(id)||{};let w=-1,m=0;for(const k in h)if(h[k]>m){m=h[k];w=+k}netSend({t:'h',to:id,d:rN(d),w})}NET.dmg.clear();NET.dpt.clear()}}}
 function netHit(e,d,pt){NET.dmg.set(e.pid,(NET.dmg.get(e.pid)||0)+d*.55);{const h=NET.dpt.get(e.pid)||{};h[pt]=(h[pt]||0)+d;NET.dpt.set(e.pid,h)}hitT=.12;if(Math.random()<.5)snd.hit()}
 function netBump(e,vr){e.nb=T;netSend({t:'b',to:e.pid,v:rN(vr)})}
 function netFired(m,t){m.net=true;m.o=NET.me;m.l=9;m.id=NET.me+'-'+ ++NET.mn;P.safe=0;netSend({t:'m',id:m.id,to:t.pid,p:m.p.toArray().map(v=>rN(v)),d:m.d.toArray().map(v=>rN(v,1e3)),s:rN(m.s)})}
 const whoIs=id=>id==NET.me?'you':NET.P.get(id)?.n||'Someone';
 function netGot(m){const f=m.f|0,p=NET.P.get(f),live=mode=='play'||mode=='dying';
  if(m.t=='w'){NET.wait=1;say(m.n?cleanName(m.n)+' wins the round':'Round over. Nobody scored.',6);snd.x&&snd.bp(880,.3,.12);return}
- if(m.t=='k'&&Object.hasOwn(AIR,m.k)){const q=p||{n:cleanName(m.n)||'Pilot',s:0,d:0,ping:80};if(f==NET.me)return;q.k=m.k;q.D=cleanPaint(m.D,m.k);NET.P.set(f,q);return}
+ if(m.t=='k'&&Object.hasOwn(AIR,m.k)){const q=p||{n:cleanName(m.n)||'Pilot',s:0,d:0,ping:80};if(f==NET.me)return;q.k=m.k;q.D=inPaint(m.D,m.k);if(q.e)dropFoe(q);NET.P.set(f,q);return}
  if(!p)return;
  if(m.t=='l'){feedAdd(p.n+' left');dropFoe(p);noSkin(p);NET.P.delete(f);netPanel()}
  else if(m.t=='s')takeState(p,f,m.a);
  else if(m.t=='o'){p.fly=false;dropFoe(p);if(mode=='menu')netPanel()}
- else if(m.t=='d'){p.dead=m.L|0;const by=m.by|0;if(NET.host)tally(f,by);if(live){feedAdd(by&&by!=f&&NET.P.has(by)?(by==NET.me?'You':whoIs(by))+(m.w=='c'?' crashed into ':' shot down ')+p.n:p.n+' crashed');if(by==NET.me)say('You got '+p.n,2);const e=p.e;if(e){boom(e.pos,e.vel,1.1);{const D=by==NET.me?paintOf(plane):NET.P.get(by)?.D;if(D&&by!=f)party(e.pos,e.vel,kitOf(D).x.boom)}breakUp(e,e.j.m,e.vel);dropFoe(p)}}}
+ else if(m.t=='d'){p.dead=m.L|0;const by=m.by|0;if(NET.host)tally(f,by);if(live){feedAdd(by&&by!=f&&NET.P.has(by)?(by==NET.me?'You':whoIs(by))+(m.w=='c'?' crashed into ':' shot down ')+p.n:p.n+' crashed');if(by==NET.me){say('You got '+p.n,2);earn(15)}const e=p.e;if(e){boom(e.pos,e.vel,1.1);{const D=by==NET.me?paintOf(plane):NET.P.get(by)?.D;if(D&&by!=f)party(e.pos,e.vel,kitOf(D).x.boom)}breakUp(e,e.j.m,e.vel);dropFoe(p)}}}
+ else if(m.t=='g')footGot(f,p,m.a);
  else if(!live)return;
  else if(m.t=='f'){if(p.e)dropFlares(p.e)}
  else if(m.t=='h')hurtP(num(m.d,0,45,0),'Shot down',f,m.w==null?-1:Math.round(num(m.w,-1,5,-1)));
@@ -84,7 +100,8 @@ function netGot(m){const f=m.f|0,p=NET.P.get(f),live=mode=='play'||mode=='dying'
 function netDied(why){NET.life++;const h=P.lh,by=h&&T-h.t<9&&NET.P.has(h.id)?h.id:0;netSend({t:'d',by,L:NET.life-1,w:why=='Mid-air crash'?'c':''});if(NET.host)tally(1,by);feedAdd(by?whoIs(by)+(why=='Mid-air crash'?' crashed into you':' shot you down'):why);P.safe=0}
 /* come in at the edge of the fight, as far from the others as possible */
 function netSpawn(){let b=null;for(let i=0;i<10;i++){const a=rand(6.283),r=rand(3200,4800),x=Math.sin(a)*r,z=Math.cos(a)*r,y=Math.max(1100,groundH(x,z)+700)+rand(500);let d=9e3;for(const e of foes)d=Math.min(d,e.pos.distanceTo(tw.set(x,y,z)));if(!b||d>b.d)b={d,x,y,z}}P.pos.set(b.x,b.y,b.z);aimAt(Math.atan2(b.x,b.z));P.safe=3.5;slow=1;slowT=0;NET.life++;
- const q=NET.P.get(NET.me);if(!q)return;q.fly=true;const D=JSON.stringify(paintOf(plane));if(q.k!=plane||NET.sent!=D){q.k=plane;NET.sent=D;netSend({t:'k',k:plane,D:netPaint()})}}
+ netLook()}
+function netLook(){const q=NET.P.get(NET.me);if(!q)return;q.fly=true;const D=JSON.stringify(paintOf(plane));if(q.k!=plane||NET.sent!=D){q.k=plane;NET.sent=D;netSend({t:'k',k:plane,D:netPaint()})}}
 function netRespawn(){for(const m of mis)if(m.t===P)m.t=null;clearDebris();P.remove();mode='play';newPlayer();P.gt=P.ft=0;mslN=P.sp.mp.length;flN=P.nf;tgt=null;lock=0;hurt=0;overheat=false;ammoHeat=0;viewCam(view=='in'?1:0);netSpawn();if(!NET.menu)panel('')}
 function netOut(){if(NET.on&&NET.fly){NET.fly=false;const q=NET.P.get(NET.me);if(q)q.fly=false;netSend({t:'o'});roster()}NET.menu=false}
 /* the host's clock, and a pulse that tells a lost player from a quiet one */
@@ -94,5 +111,6 @@ let nSec=0;setInterval(()=>{if(!NET.on)return;const n=netNow();nSec++;if(!NET.ho
  if(nSec%2){cast({t:'p',c:n});roster()}},1000);
 addEventListener('pagehide',()=>{try{NET.peer?.destroy()}catch{}});
 /* scores in the corner */
-function netHud(sm){tx('Room '+NET.code,20,34,18,'left','#fff',1);tx(NET.wait>0?'New round soon':`First to ${NET.win}   ${clock(NET.left)}`,20,56,13);[...NET.P].sort((a,b)=>b[1].s-a[1].s||a[1].d-b[1].d).slice(0,sm?4:8).forEach(([id,p],i)=>{const c=id==NET.me?WARM:p.fly?INK:'#8fa39a';tx(String(p.s).padStart(2),20,80+i*19,14,'left',c,1);tx(p.n,48,80+i*19,14,'left',c)});if(P.safe>0)tx('Safe for '+Math.ceil(P.safe)+' s',hw/2,hh*.8,15,'center',WARM,1)}
-$('nhost').onclick=hostRoom;$('njoin').onclick=()=>joinRoom($('ncode').value);$('ncode').onkeydown=e=>{if(e.key=='Enter')joinRoom($('ncode').value)};$('nleave').onclick=()=>{netStop();netMsg('')};$('nback').onclick=()=>{netTry++;netStop();netMsg('');panel('menu')};$('nfly').onclick=()=>play();
+function netHud(sm){tx(roomN(),20,34,18,'left','#fff',1);tx(NET.wait>0?'New round soon':`First to ${NET.win}   ${clock(NET.left)}`,20,56,13);[...NET.P].sort((a,b)=>b[1].s-a[1].s||a[1].d-b[1].d).slice(0,sm?4:8).forEach(([id,p],i)=>{const c=id==NET.me?WARM:p.fly?INK:'#8fa39a';tx(String(p.s).padStart(2),20,80+i*19,14,'left',c,1);tx(p.n,48,80+i*19,14,'left',c)});if(P.safe>0&&!P.auto&&!P.parked)tx('Safe for '+Math.ceil(P.safe)+' s',hw/2,hh*.8,15,'center',WARM,1)}
+$('nhost').onclick=()=>hostRoom();let rndOk=false;try{rndOk=localStorage.fs_rnd=='1'}catch{}
+$('nrand').onclick=()=>{if(!rndOk&&$('nwarn').hidden){$('nwarn').hidden=false;$('nrand').textContent='OK, find a lobby';return}rndOk=true;keep('fs_rnd','1');$('nwarn').hidden=true;$('nrand').textContent='Random lobby';randomRoom()};$('njoin').onclick=()=>joinRoom($('ncode').value);$('ncode').onkeydown=e=>{if(e.key=='Enter')joinRoom($('ncode').value)};$('nleave').onclick=()=>{netStop();netMsg('')};$('nback').onclick=()=>{netTry++;netStop();netMsg('');panel('menu')};$('nfly').onclick=()=>play();

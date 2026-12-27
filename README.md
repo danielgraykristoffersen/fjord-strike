@@ -1,6 +1,8 @@
 # Fjord Strike
 
-A 3D jet game with real flight physics. Sixteen planes you can paint, bend and bolt parts on, online fights with friends, four maps full of wild animals, six missions and an aircraft carrier. The game builds its worlds itself every time it starts.
+A 3D jet game with real flight physics. Sixteen planes you can paint, bend and bolt parts on, online fights with friends or in random lobbies, four big maps full of wild animals, airfields where you can get out and walk around, six missions and an aircraft carrier. The game builds its worlds itself every time it starts.
+
+This is a bigger version of [Fjord Strike by andreasgraykristoffersen](https://github.com/andreasgraykristoffersen/fjord-strike), who made the original game.
 
 ![Lined up on runway 36](pictures/takeoff.jpg)
 
@@ -8,7 +10,7 @@ A 3D jet game with real flight physics. Sixteen planes you can paint, bend and b
 
 **Windows:** download `Fjord.Strike.exe` from [Releases](../../releases/latest) and double-click it. Nothing to install, and everything except online play works offline. The file is not signed, so Windows may show a warning the first time.
 
-**Linux (64-bit PC):** download `Fjord-Strike-Linux.tar.gz` from [Releases](../../releases/latest), then:
+**Linux (64-bit PC):** version 2 has no finished Linux file yet. You can build it yourself (see below), or download the older `Fjord-Strike-Linux.tar.gz` from [the original game](https://github.com/andreasgraykristoffersen/fjord-strike/releases/latest), then:
 
 ```sh
 tar xzf Fjord-Strike-Linux.tar.gz
@@ -23,7 +25,7 @@ sudo chown root:root chrome-sandbox
 sudo chmod 4755 chrome-sandbox
 ```
 
-The Linux version is new. [An automatic test](../../actions/workflows/linux.yml) starts it and flies on Ubuntu 22.04 and 24.04, but without a real graphics card. Please open an issue if it does not start for you.
+The Linux version is new. [An automatic test](https://github.com/andreasgraykristoffersen/fjord-strike/actions/workflows/linux.yml) starts it and flies on Ubuntu 22.04 and 24.04, but without a real graphics card. Please open an issue if it does not start for you.
 
 **Browser:** open `index.html` in Chrome or Edge. This needs an internet connection.
 
@@ -34,7 +36,8 @@ The Linux version is new. [An automatic test](../../actions/workflows/linux.yml)
 - **Dogfight:** hunt waves of enemy jets with a gun and missiles. They shoot back, drop flares and turn away from your missiles. You get new missiles when a wave is over, so do not waste them.
 - **Parts break off:** wings, tail wings and fins that are hit a lot fall off. An enemy without a wing goes down. If you lose one you can still fly, but the plane rolls, sinks and turns badly. Lose both and you fall. A little picture shows how your plane is doing. A new wave or a landing repairs it.
 - **Four levels:** Easy, Normal, Hard and Insane. Harder enemies are more, faster and better, and give more points.
-- **Online:** everyone against everyone, up to eight players. One makes a room and tells the others the five-letter code.
+- **Online:** everyone against everyone, up to eight players. Make a room and share its five-letter code, or join a random lobby.
+- **Get out of the plane:** land at an airfield and walk around. See below.
 - **Customize:** change almost everything on every plane. See below.
 - **Missions:** fly through rings, destroy radar stations, sink warships, defend the airfield, launch from the carrier and land on it again, or go on safari.
 - **Free roam:** no enemies, fly where you like.
@@ -49,6 +52,19 @@ Realistic flying has lift and drag that depend on the wing's angle, stalls and s
 
 ![Giraffes run from a low jet](pictures/animals.jpg)
 
+## On the ground
+
+Every map has a main base and three smaller airfields. Fly near one and press **T**: the plane lands by itself, and you get out. Or land it yourself, stop, and press **T**. You can also choose **On foot** next to **Start** in Free mode. In a dogfight you can land when all enemies are gone, and the next ones wait until you take off.
+
+- **Jobs:** pick up a delivery and fly it to another airfield.
+- **Car race:** drive through the gates as fast as you can.
+- **Target range:** shoot as many targets as you can.
+- **Hats:** choose who flies, clothes, hats and animal friends.
+- **Workshop:** change your plane without going back to the menu. Landing also repairs it and gives you new missiles.
+- **Football, a trampoline and 12 hidden coins** at every airfield.
+
+All of this, and shooting down jets, earns coins. Coins buy hats and animal friends who follow you around. Online, other players see you walk and drive.
+
 ## Animals
 
 29 kinds live on the maps, such as deer, bears, whales and seals in Fjords, elephants, giraffes and lions in Canyon, polar bears, penguins and narwhals in Frost, and parrots, horses and turtles in Islands. Herds run when you fly low, birds get out of your way, and whales jump. In **Free roam** the green dots on the map show the nearest kinds you have not met yet, and the game remembers the ones you have. In the **Safari** mission you find seven kinds as fast as you can. Animals cannot be hurt.
@@ -58,13 +74,13 @@ Realistic flying has lift and drag that depend on the wing's angle, stalls and s
 Press **Customize** in the menu. It has nine pages:
 
 - **Paint:** hold the mouse button on the plane and paint. Brush, soft brush, spray and eraser.
-- **Colours and Stickers:** patterns, finishes, a separate pattern for the wings, stickers and flags, your own text and your own pictures.
+- **Colours and Stickers:** 27 patterns, 10 finishes, a separate pattern for the wings, over 70 stickers and flags, your own text and your own pictures.
 - **Shape:** longer or bent wings, a longer nose, a wider body, a taller tail.
-- **Parts:** noses (drill, unicorn horn), wing tips, front wings, things on top (radar dish, shark fin, extra rocket), under the belly, on the tail, and engine nozzles.
+- **Parts:** noses (drill, sword, pig snout), wing tips, front wings, things on top (radar dish, giant duck, dragon spikes), under the belly, on the tail (dragon, peacock), and engine nozzles.
 - **Power:** ten points to spend on engine, turning, armour, guns, afterburner and flares.
-- **Effects:** coloured or rainbow smoke, flame shapes, light strips, bullet and flare colours, engine sound, and fireworks, hearts or confetti when you shoot one down.
-- **Pilot:** a human or one of ten animals, from panda to frog. Also helmet, visor, suit, glass, cockpit colours, and a duck, dice, cactus or disco ball to bring along.
-- **Saved:** keep up to 16 looks, or put one on all planes.
+- **Effects:** coloured or rainbow smoke, flame shapes, light strips, bullet and flare colours, engine sound, and fireworks, hearts, stars or bubbles when you shoot one down.
+- **Pilot:** a human or one of 16 animals, from panda to unicorn. Also helmet, visor, suit, glass, cockpit colours, a toy to bring along, a hat, the colour of your car, and an animal friend who follows you on the ground.
+- **Saved:** keep up to 30 looks, or put one on all planes.
 
 ![Painting stripes on a Raven with the mouse](pictures/painting.jpg)
 
@@ -97,11 +113,13 @@ Planes that crash into each other both take damage. The faster they meet, the wo
 
 Pick **Online** in the menu, then **Make a room**, or type a code and press **Join**. The first to ten kills wins the round. The one who made the room decides the map and the flying mode, and the room closes when they leave. Everyone needs the same version of the game.
 
-Players connect straight to each other, so they can see each other's internet address: only share a code with people you know. The free [PeerJS](https://peerjs.com) service is used to find the room, and to pass traffic on when a direct connection is not possible. Windows may ask if the game can use the network the first time.
+**Random lobby** puts you in a game with whoever else is looking. If nobody is there, you wait in a new lobby and can fly around until someone comes. You get a made-up name, and your own pictures and texts on the plane are not shown to others.
+
+Players connect straight to each other, so they can see each other's internet address, which tells roughly where someone lives. Only share a code with people you know, and remember that in a random lobby they are strangers. The game warns about this the first time. The free [PeerJS](https://peerjs.com) service is used to find the room. On some networks a direct connection is not possible, and then you cannot join. Windows may ask if the game can use the network the first time.
 
 ## Maps
 
-Fjords, Canyon (red desert), Frost (snow and sea ice) and Islands (beaches and lagoons).
+Fjords, Canyon (red desert), Frost (snow and sea ice) and Islands (beaches and lagoons). Under **World** you choose the size: Huge is four times the area of Small, which was the size before version 2. If the game starts slowly or stutters, try Small.
 
 | | |
 | --- | --- |
@@ -121,6 +139,7 @@ Fjords, Canyon (red desert), Frost (snow and sea ice) and Islands (beaches and l
 | F | Flares | Flares |
 | G | | Wheels up or down |
 | V | | Flaps |
+| T | Land at the nearest airfield, get out | Get out when you have stopped, or land by itself |
 | C | Sit in the cockpit, or go outside | Sit in the cockpit, or go outside |
 | B | Smoke on or off | Smoke on or off |
 | Z, X | Look at the target, look back | Look at the target, look back |
@@ -128,6 +147,8 @@ Fjords, Canyon (red desert), Frost (snow and sea ice) and Islands (beaches and l
 | M, P | Sound off or on, pause | Sound off or on, pause |
 
 These are the keys from the start. Change any of them, and the controller buttons too, under **Settings**, **Change controls**. The volume bar is in **Settings** and on the pause screen.
+
+On foot: walk with W A S D, look with the mouse, run with Shift, jump with Space, and use things with E or T.
 
 ### Controller
 
@@ -145,6 +166,7 @@ Plug in an Xbox, PlayStation or Nintendo controller and press a button. The menu
 | D-pad left, right | D-pad left, right | Roll, or rudder |
 | Y, X | Triangle, Square | Wheels, flaps |
 | D-pad up | D-pad up | Smoke |
+| D-pad down | D-pad down | Land, get out, use things on the ground |
 | Press the right or left stick | R3, L3 | Look at the target, look back |
 | View, Menu | Create, Options | Cockpit, pause |
 

@@ -1,0 +1,6 @@
+/* Paste into the console on http://localhost:5178 (or run it there with a tool): checks the airfields and the ground games. */
+window.groundTest=async()=>{const out=[],P=()=>G.P,step=(s,f)=>{for(let i=0;i<s*60;i++){if(f&&f(i)===false)return i/60;G.update(1/60)}return s};G.gm='free';G.fly='easy';G.from='rw';G.play();
+ for(const q of G.ST)for(const a of[0,2.1,4.2]){const p=P();p.parked=false;p.auto=null;p.gnd=p.deck=p.lined=false;const d=6500,x=q.x+Math.sin(a)*d,z=q.z+Math.cos(a)*d,yaw=a*1.7;p.pos.set(x,Math.max(300,G.groundH(x,z)+300),z);p.speed=250;p.q.setFromAxisAngle(new G.THREE.Vector3(0,1,0),yaw);p.f.set(0,0,-1).applyQuaternion(p.q);p.vel.copy(p.f).multiplyScalar(250);G.inp.yaw=yaw;G.inp.pitch=0;G.autoLand(q);let clr=1e9,vy=0,py=p.pos.y;
+  const t=step(170,()=>{const A=p.auto;if(!A)return false;if(A.k=='in')clr=Math.min(clr,p.pos.y-Math.max(0,G.groundH(p.pos.x,p.pos.z)));vy=Math.max(vy,Math.abs(p.pos.y-py)*60);py=p.pos.y}),l=G.stLoc(q,p.pos);out.push(`${q.n} ${a}: ${t.toFixed(0)} s, clear ${clr.toFixed(0)}, climb ${vy.toFixed(0)}, ${p.parked&&Math.abs(l.s)<1?'ok':'FAIL'}`);
+  G.lineUp(q);let ok=false;step(20,()=>{G.inp.k.KeyW=true;if(!p.parked&&!p.auto){ok=true;return false}});G.inp.k={};if(!ok||!p.alive)out.push('take-off FAIL '+q.n)}
+ return out};

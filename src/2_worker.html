@@ -1,6 +1,6 @@
 <!-- World generator, run in a Web Worker: noise, mountains, water erosion, baked sun shadows -->
 <script type="text/plain" id="gen">
-const SIZE=24576;let R=1234567;const MK=0;const rnd=()=>{R|=0;R=R+0x6D2B79F5|0;let t=Math.imul(R^R>>>15,1|R);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const WS=1,SIZE=24576*WS;let R=1234567;const MK=0;const rnd=()=>{R|=0;R=R+0x6D2B79F5|0;let t=Math.imul(R^R>>>15,1|R);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const P=new Uint8Array(512);{const a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)P[i]=a[i&255]}
 const GX=new Float32Array(256),GY=new Float32Array(256);for(let i=0;i<256;i++){GX[i]=Math.cos(i/256*6.2832);GY[i]=Math.sin(i/256*6.2832)}
 // gradient noise, optional wrap period w
@@ -15,17 +15,17 @@ const ss=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x)};
 const say=(p,m)=>postMessage({t:'p',p,m});
 function raw(u,v){ // kilometres from the centre -> metres
  if(MK==1){ // canyon land: stepped tables of red rock cut by deep winding gorges
-  const wx=u+1.1*fbm(u*.2+3,v*.2+7,3),wy=v+1.1*fbm(u*.2+51,v*.2+23,3),r=Math.hypot(u,v)/12.2+.30*fbm(u*.13+90,v*.13+40,4),land=ss(1.0,.78,r);
+  const wx=u+1.1*fbm(u*.2+3,v*.2+7,3),wy=v+1.1*fbm(u*.2+51,v*.2+23,3),r=Math.hypot(u,v)/(12.2*WS)+.30*fbm(u*.13+90,v*.13+40,4),land=ss(1.0,.78,r);
   const b=fbm(wx*.17+5,wy*.17+9,4)+.10*fbm(wx*.9,wy*.9,3),p=ss(-.16,.36,b)*4,k=Math.floor(p),t=(k+ss(.62,.92,p-k))/4;
   const g=Math.abs(fbm(wx*.12+31,wy*.12+77,3)),ch=ss(.008,.085,g),bt=ss(.30,.36,fbm(wx*.55+11,wy*.55+3,2));
   return -170+land*(205+40*fbm(wx*.5,wy*.5,3)+(1050*t*t*.6+520*t+330*bt*ss(.05,.3,t))*ch)}
  if(MK==3){ // many green islands around shallow lagoons
-  const wx=u+1.3*fbm(u*.2+3,v*.2+7,3),wy=v+1.3*fbm(u*.2+51,v*.2+23,3),r=Math.hypot(u,v)/12.4,q=fbm(wx*.19+8,wy*.19+61,4)+.10-ss(.72,1.05,r)*.7;
+  const wx=u+1.3*fbm(u*.2+3,v*.2+7,3),wy=v+1.3*fbm(u*.2+51,v*.2+23,3),r=Math.hypot(u,v)/(12.4*WS),q=fbm(wx*.19+8,wy*.19+61,4)+.10-ss(.72,1.05,r)*.7;
   let s=0,a=.55,f=.30,w=1;for(let i=0;i<6;i++){let n=1-Math.abs(gn(wx*f+i*13.7,wy*f+i*5.1))*1.55;n=n<0?0:n;n*=n*w;w=Math.min(1,n*1.7);s+=n*a;a*=.47;f*=2.07}
   return -150+120*ss(-.34,-.04,q)+62*ss(-.06,.07,q)+1750*Math.pow(s,1.25)*ss(.03,.36,q)}
  const wx=u+1.5*fbm(u*.16+3,v*.16+7,3),wy=v+1.5*fbm(u*.16+51,v*.16+23,3);
  let s=0,a=.55,f=.21,w=1;for(let i=0;i<7;i++){let n=1-Math.abs(gn(wx*f+i*13.7,wy*f+i*5.1))*1.55;n=n<0?0:n;n*=n*w;w=Math.min(1,n*1.7);s+=n*a;a*=.47;f*=2.07}
- const r=Math.hypot(u,v)/12.2+.42*fbm(u*.13+90,v*.13+40,4);
+ const r=Math.hypot(u,v)/(12.2*WS)+.42*fbm(u*.13+90,v*.13+40,4);
  const land=ss(.98,.5,r);
  const fj=Math.abs(fbm(wx*.085+31,wy*.085+77,2)),ch=ss(.012,.13,fj);
  const mass=(MK==2?.45:.55)+(MK==2?.62:.75)*ss(-.25,.35,fbm(u*.11+8,v*.11+61,2));
@@ -47,16 +47,16 @@ function up2(h,n){const m=n*2,t=new Float32Array(m*n),o=new Float32Array(m*m),c=
  for(let y=0;y<n;y++){const a=c(y-1)*m,b=y*m,d=c(y+1)*m,e=c(y+2)*m;for(let x=0;x<m;x++){o[2*y*m+x]=t[b+x];o[(2*y+1)*m+x]=(9*(t[b+x]+t[d+x])-t[a+x]-t[e+x])/16}}return o}
 const fb=new Float32Array(1),ib=new Uint32Array(fb.buffer);
 function half(v){fb[0]=v;const x=ib[0],s=x>>>16&0x8000,e=(x>>>23&255)-112;if(e<=0)return s;return s|(e<<10)|(x>>>13&1023)}
-let H1,dep;const N1=1024,N2=2048;
+let H1,dep;const N1=1024*WS,N2=2048*WS;
 /* airfield: look for low, even ground with open air at both ends, then level it */
-function field(o,n){const c=SIZE/n,H=(x,z)=>{const X=Math.round((x/SIZE+.5)*n-.5),Y=Math.round((z/SIZE+.5)*n-.5);return X<0||Y<0||X>=n||Y>=n?-170:o[Y*n+X]};let B=null;
- for(let rel=0;rel<2&&!B;rel++)for(let z=-10240;z<=10240;z+=256)for(let x=-10240;x<=10240;x+=256){const h0=H(x,z);if(h0<(rel?-120:6)||h0>150)continue;for(let k=0;k<24;k++){const a=k*Math.PI/12,S=Math.sin(a),C=Math.cos(a);let lo=1e9,hi=-1e9,su=0,m=0,low=0;
+function field(o,n,av=[],half=1500,wide=290){const c=SIZE/n,E_=av.length?10240*WS-1024:10240,st=av.length?512:256,H=(x,z)=>{const X=Math.round((x/SIZE+.5)*n-.5),Y=Math.round((z/SIZE+.5)*n-.5);return X<0||Y<0||X>=n||Y>=n?-170:o[Y*n+X]};let B=null;
+ for(let rel=0;rel<2&&!B;rel++)for(let z=-E_;z<=E_;z+=st)for(let x=-E_;x<=E_;x+=st){if(av.some(q=>Math.hypot(x-q.x,z-q.z)<7200*(1-rel*.3)))continue;const h0=H(x,z);if(h0<(rel?-120:6)||h0>150)continue;for(let k=0;k<24;k++){const a=k*Math.PI/12,S=Math.sin(a),C=Math.cos(a);let lo=1e9,hi=-1e9,su=0,m=0,low=0;
    for(let s=-1500;s<=1500;s+=300)for(let q=-180;q<=300;q+=120){const h=H(x+S*s+C*q,z-C*s+S*q);if(h<4)low++;lo=Math.min(lo,h);hi=Math.max(hi,h);su+=h;m++}
    if(rel?hi>120:hi-lo>110||low>6)continue;const y=Math.max(14,su/m);let v=0;
    for(let d=1500;d<9500;d+=400)for(const q of[-250,0,250]){v+=Math.max(0,H(x-S*d+C*q,z+C*d+S*q)-y-(d-1300)*.040);v+=.6*Math.max(0,H(x+S*d+C*q,z-C*d+S*q)-y-(d-1300)*.085)}
    const cost=(rel?Math.max(0,hi)*.6+(low==m?60:0):(hi-lo)+low*9)+v*.6+Math.hypot(x,z)*.002;if(!B||cost<B.cost)B={cost,x,z,a,y}}}
  if(!B)B={cost:1e9,x:0,z:9000,a:0,y:16};const S=Math.sin(B.a),C=Math.cos(B.a);
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=(i+.5)*c-SIZE/2-B.x,Z=(j+.5)*c-SIZE/2-B.z;if(X*X+Z*Z>6e6)continue;const s=Math.abs(X*S-Z*C)-1500,q=Math.abs(X*C+Z*S-60)-290,d=Math.hypot(Math.max(0,s),Math.max(0,q));if(d<520){const k=ss(520,0,d);o[j*n+i]+=(B.y-o[j*n+i])*k}}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=(i+.5)*c-SIZE/2-B.x,Z=(j+.5)*c-SIZE/2-B.z;if(X*X+Z*Z>6e6)continue;const s=Math.abs(X*S-Z*C)-half,q=Math.abs(X*C+Z*S-60)-wide,d=Math.hypot(Math.max(0,s),Math.max(0,q));if(d<520){const k=ss(520,0,d);o[j*n+i]+=(B.y-o[j*n+i])*k}}
  return B}
 function noise2(){const n=512,a=new Float32Array(n*n),d=new Uint8Array(n*n*4);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let s=0,am=.5,f=4;for(let o=0;o<6;o++){s+=am*gn(x/n*f+.5,y/n*f+.5,f);am*=.52;f*=2}a[y*n+x]=s}
@@ -82,20 +82,20 @@ function bake(sun){const n=N1,h=H1,c=SIZE/n,o=new Uint8Array(n*n*4),L=Math.hypot
   if(y%256==0)say(.9+.1*y/n,'Casting mountain shadows')}return o}
 onmessage=e=>{const m=e.data;if(m.t=='bake'){const s=bake(m.sun);postMessage({t:'shade',s},[s.buffer]);return}
  say(.02,'Mixing noise');const n2=noise2(),n3=noise3();
- let n=512,h=new Float32Array(n*n);for(let y=0;y<n;y++){for(let x=0;x<n;x++)h[y*n+x]=raw((x/n-.5)*24.576,(y/n-.5)*24.576)/2400;if(y%64==0)say(.15+.12*y/n,'Raising mountains')}
- for(let k=0;k<(MK==1?4:8);k++){erode(h,n,60000,2,48);say(.27+.04*k,'Carving valleys with rain')}
- const TL=MK==1?2.3:1;slide(h,n,.92*TL*48/2400,MK==1?10:26);erode(h,n,60000,2,48);slide(h,n,1.02*TL*48/2400,5);h=up2(h,n);n=1024;const before=h.slice();for(let k=0;k<6;k++){erode(h,n,70000,2,36);say(.6+.03*k,'Cutting gullies')}
+ let n=512*WS,h=new Float32Array(n*n);const K2=WS*WS;for(let y=0;y<n;y++){for(let x=0;x<n;x++)h[y*n+x]=raw((x/n-.5)*24.576*WS,(y/n-.5)*24.576*WS)/2400;if(y%64==0)say(.15+.12*y/n,'Raising mountains')}
+ for(let k=0;k<(MK==1?4:8);k++){erode(h,n,60000*K2,2,48);say(.27+.04*k,'Carving valleys with rain')}
+ const TL=MK==1?2.3:1;slide(h,n,.92*TL*48/2400,MK==1?10:26);erode(h,n,60000*K2,2,48);slide(h,n,1.02*TL*48/2400,5);h=up2(h,n);n*=2;const before=h.slice();for(let k=0;k<6;k++){erode(h,n,70000*K2,2,36);say(.6+.03*k,'Cutting gullies')}
  slide(h,n,1.3*TL*24/2400,4);dep=new Float32Array(n*n);for(let i=0;i<dep.length;i++)dep[i]=(h[i]-before[i])*2400;
  h=up2(h,n);n=N2;say(.8,'Adding rock detail');
  const cell=SIZE/n;const o=new Float32Array(n*n);
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x;let v=h[i]*2400;if(v>0)v*=1.12+.3*ss(300,1500,v);const sl=Math.min(1.6,Math.hypot(h[i]-h[y*n+Math.min(n-1,x+1)],h[i]-h[Math.min(n-1,y+1)*n+x])*2400/cell);
   if(v>4){const f=1/9,q=1-Math.abs(gn(x*f*.6,y*f*.6))*1.7;v+=((q-.5)*26+gn(x*f*2.3,y*f*2.3)*13)*sl*ss(4,60,v)}
   if(v>0&&v<45)v=45*Math.pow(v/45,1.5);o[i]=v}
- say(.86,'Building the airfield');const rw=field(o,n);
+ say(.86,'Building the airfield');const rw=field(o,n),xs=[];for(let i=0;i<3;i++){const q=field(o,n,[rw,...xs],1050,190);if(q.cost<1e8)xs.push(q)}
  const nm=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=y*n+x,X0=Math.max(0,x-1),X1=Math.min(n-1,x+1),Y0=Math.max(0,y-1),Y1=Math.min(n-1,y+1);
   const gx=(o[y*n+X0]-o[y*n+X1])/(2*cell),gz=(o[Y0*n+x]-o[Y1*n+x])/(2*cell),l=1/Math.sqrt(1+gx*gx+gz*gz);nm[i*4]=(gx*l*.5+.5)*255;nm[i*4+1]=(gz*l*.5+.5)*255;
   const cv=(o[y*n+X0]+o[y*n+X1]+o[Y0*n+x]+o[Y1*n+x]-4*o[i])/cell;nm[i*4+2]=Math.max(0,Math.min(255,127-cv*120));nm[i*4+3]=255}
  H1=new Float32Array(N1*N1);const hh=new Uint16Array(N1*N1);for(let y=0;y<N1;y++)for(let x=0;x<N1;x++){const i=2*y*n+2*x;const v=(o[i]+o[i+1]+o[i+n]+o[i+n+1])/4;H1[y*N1+x]=v;hh[y*N1+x]=half(v)}
- const C=32,q=n/C,mm=new Float32Array(C*C*2);for(let j=0;j<C;j++)for(let i=0;i<C;i++){let a=1e9,b=-1e9;for(let y=j*q;y<(j+1)*q;y+=2)for(let x=i*q;x<(i+1)*q;x+=2){const v=o[y*n+x];if(v<a)a=v;if(v>b)b=v}mm[(j*C+i)*2]=a;mm[(j*C+i)*2+1]=b}
- const s=bake(m.sun);postMessage({t:'world',h:o,hh,nm,s,n2,n3,mm,rw},[o.buffer,hh.buffer,nm.buffer,s.buffer,n2.buffer,n3.buffer,mm.buffer])};
+ const C=32*WS,q=n/C,mm=new Float32Array(C*C*2);for(let j=0;j<C;j++)for(let i=0;i<C;i++){let a=1e9,b=-1e9;for(let y=j*q;y<(j+1)*q;y+=2)for(let x=i*q;x<(i+1)*q;x+=2){const v=o[y*n+x];if(v<a)a=v;if(v>b)b=v}mm[(j*C+i)*2]=a;mm[(j*C+i)*2+1]=b}
+ const s=bake(m.sun);postMessage({t:'world',h:o,hh,nm,s,n2,n3,mm,rw,xs},[o.buffer,hh.buffer,nm.buffer,s.buffer,n2.buffer,n3.buffer,mm.buffer])};
 </script>
