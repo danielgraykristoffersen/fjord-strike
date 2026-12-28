@@ -1,0 +1,128 @@
+/* ---------- roguelike: choose your way on a map, win the fight, take one of three parts, collect relics ----------
+ Ru is the run. It is saved after every step, so you can stop and go on another day.
+ Ru.q holds the screens that wait (parts, relics, shop, ...); when it is empty you see the map */
+let Ru=null,Rf=null,rogWas=null,runKey='',runA=null,runSel=null;try{const s=JSON.parse(localStorage.fs_run||'null');if(s?.v==1&&AIR[s.plane]&&LEVEL[s.level]&&s.map?.length)Ru=s}catch{}
+const runBest=()=>{try{return JSON.parse(localStorage.fs_runbest||'null')}catch{return null}},pickR=L=>L[Math.random()*L.length|0],shufR=L=>{L=[...L];for(let i=L.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[L[i],L[j]]=[L[j],L[i]]}return L};
+const RELIC={
+ coin:{n:'Lucky magnet',d:'You find 30% more scrap.'},tool:{n:'Toolbox',d:'Repairs 8% hull after every fight.'},mag:{n:'Big magazine',d:'40% more bullets.',a:o=>o.mag=1.4},rack:{n:'Extra rack',d:'Two more missiles.',a:o=>o.xm=2},
+ warh:{n:'Red warheads',d:'Your missiles hit 60% harder.',a:o=>o.mdm=1.6},radio:{n:'Radio jammer',d:'Enemies wait longer before their first missile.'},bub:{n:'Soap bubble',d:'The first hit in every fight does nothing.'},bat:{n:'Vampire bat',d:'Every plane you shoot down repairs 3% hull.'},
+ ice:{n:'Ice bucket',d:'Your guns overheat half as fast.',a:o=>o.cool=.5},fuel:{n:'Racing fuel',d:'8% more speed and acceleration.',a:o=>{o.top*=1.08;o.cd/=1.17;o.acc=(o.acc||1)*1.08;o.th*=1.08}},wing:{n:'Golden wings',d:'10% sharper turns.',a:o=>{o.turn*=1.1;o.g*=1.06}},heavy:{n:'Heavy bullets',d:'Your bullets hit 20% harder.',a:o=>o.gun*=1.2},
+ box:{n:'Firework box',d:'Two more flares.',a:o=>o.nf=(o.nf||3)+2},chute:{n:'Spare parachute',d:'One more chance when your plane is lost.',on:()=>Ru.chute++},eye:{n:'Third eye',d:'Choose between four parts instead of three.'},card:{n:'Discount card',d:'Everything in the shop is 30% cheaper.'},
+ rage:{n:'Angry badger',d:'Under 35% hull your bullets hit 50% harder.'},rod:{n:'Lightning rod',d:'Lightning hits one enemy at the start of every fight.'},reel:{n:'Fishing reel',d:'Every second plane you shoot down gives a missile back.'},batt:{n:'Big battery',d:'The afterburner lasts 50% longer.',a:o=>o.bt=(o.bt||1)*1.5},
+ bino:{n:'Binoculars',d:'Missiles can aim 40% further.',a:o=>o.lock=(o.lock||1)*1.4},plate:{n:'Steel plate',d:'15% more armour.',a:o=>o.hull*=1.15}};
+const has=k=>gm=='rog'&&!!Ru?.relics.includes(k);
+/* who you can meet. c: more or fewer of them, hp: how much they take, sk: how well they fly, mt: time between missiles */
+const PACK={patrol:{n:'Patrol',d:'Ordinary jets.',k:['raven','swift','comet'],c:0},swarm:{n:'Swarm',d:'Many small jets. They break easily.',k:['dart','swift'],c:2,hp:.5},heavy:{n:'Heavy jets',d:'Few of them, but they take a lot of hits.',k:['ox','pike'],c:-1,hp:2},hunt:{n:'Missile hunters',d:'They shoot missiles much more often. Save your flares.',k:['pike','raven'],c:0,mt:.5},stunt:{n:'Stunt team',d:'They turn hard and fly well.',k:['kite','talon'],c:0,sk:.15}};
+const BOSS=[{n:'The Iron Whale',d:'A giant bomber with guns all around, and two guards.'},{n:'The Twins',d:'Two aces. When one is gone, the other gets angry.'},{n:'The Storm King',d:'He lives in the thunder, and he calls for help.'}];
+const NODE={fight:{n:'Fight',i:'M12 2l2 7 8 5v2l-8-2-1 5 3 2v1l-4-1-4 1v-1l3-2-1-5-8 2v-2l8-5z'},elite:{n:'Ace',i:'M12 2l3 6.5 7 .8-5.200 4.800 1.400 7L12 17.600 5.800 21l1.400-7L2 9.300l7-.8z'},shop:{n:'Shop',i:'M4 9h16l-1.500 12h-13zM8 9a4 5 0 018 0h-2a2 3 0 00-4 0z'},rest:{n:'Workshop',i:'M21 6l-4 4-3-3 4-4a6 6 0 00-7.500 7.500L3 18l3 3 7.500-7.500A6 6 0 0021 6z'},chest:{n:'Chest',i:'M3 11V8a4 4 0 014-4h10a4 4 0 014 4v3h-7v-1h-4v1zM3 13h7v2h4v-2h7v7H3z'},event:{n:'Unknown',i:'M7 8a5 5 0 1110 0c0 3-3.500 3.500-3.500 7h-3c0-5 3.500-5 3.500-7a2 2 0 10-4 0zM10.400 17h3.200v3.200h-3.200z'},boss:{n:'Boss',i:'M2 7l5 4 5-8 5 8 5-4-2 11H4zM4 20h16v2H4z'}};
+/* ----- the map: four ways that split and meet, from the bottom to the boss at the top ----- */
+const RROW=7,RCOL=5;
+function runMap(act){const M=Array.from({length:RROW},()=>Array(RCOL).fill(null));let first=-1;for(let p=0;p<4;p++){let c=Math.random()*RCOL|0;if(p==1)while(c==first)c=Math.random()*RCOL|0;if(!p)first=c;for(let r=0;r<RROW;r++){const n=M[r][c]??={t:'',n:[],x:rand(-.18,.18),y:rand(-.07,.07)};if(r==RROW-1)break;
+   // lines never cross
+   const O=shufR([-1,0,1]).map(d=>c+d).filter(q=>q>=0&&q<RCOL&&!(q>c&&M[r][q]?.n.includes(c))&&!(q<c&&M[r][q]?.n.includes(c)));const q=O[0]??c;if(!n.n.includes(q))n.n.push(q);c=q}}
+ const all=[];for(let r=0;r<RROW;r++)for(let c=0;c<RCOL;c++){const n=M[r][c];if(!n)continue;const up=r?M[r-1].filter(q=>q?.n.includes(c)).map(q=>q.t):[];
+  if(r==0)n.t='fight';else if(r==3)n.t='chest';else if(r==RROW-1)n.t='rest';else for(let i=0;i<30;i++){const w=Math.random();n.t=w<.46?'fight':w<.68?'event':w<.84?'elite':w<.94?'shop':'rest';if(n.t=='elite'&&r<2||n.t=='rest'&&r!=4||n.t!='fight'&&up.includes(n.t)){n.t='fight';continue}break}if(r&&r!=3&&r!=RROW-1)all.push([n,r])}
+ for(const[t,lo]of[['shop',1],['elite',4]])if(!all.some(([n])=>n.t==t)){const L=all.filter(([n,r])=>n.t=='fight'&&r>=lo),q=pickR(L.length?L:all.filter(([,r])=>r>=lo));if(q)q[0].t=t}
+ for(const R_ of M)for(const n of R_)if(n&&/fight|elite/.test(n.t)){n.k=pickR(Object.keys(PACK).filter(k=>act||k!='stunt'));if(act+Math.random()>.85&&Math.random()<.3)n.st=1}
+ return M}
+/* ----- the plane of this run: your colours, but only the parts you won ----- */
+function runDress(){const b=myPaint[Ru.plane]??=lookOf(Ru.plane),K=kitOf(b);runD={plane:Ru.plane,D:{...b,k:{s:{},a:{...Ru.parts},t:{},x:K.x,p:K.p}}}}
+/* parts are stronger in a run than in the workshop, and much stronger after they were made better */
+const upBy=k=>Ru.up[k]?1.5:.6;
+function runAir(A){const key=JSON.stringify([Ru.plane,Ru.parts,Ru.up,Ru.relics]);if(runKey==key&&runA?.of===A)return runA.o;cutsOf(A);const o=Object.create(A);for(const k in Ru.parts){const b=upBy(k),f=PFX[k]?.[Ru.parts[k]]||{};for(const q in f){const v=f[q];if(q=='guns')o.gun*=b>1?1.2:1;else if(q=='nf')o.nf=(o.nf||3)+(b>1?1:0);else if(q=='water'||q=='ski')o.hull*=b>1?1.1:1;else if(q!='mass'&&v>1){const m=1+(v-1)*b;if(q=='top'){o.top*=m;o.cd/=m*m}else if(q=='acc'){o.acc=(o.acc||1)*m;o.th*=m}else if(q=='turn'){o.turn*=m;o.g*=1+(m-1)*.6}else o[q]=(o[q]??1)*m}}}
+ for(const r of Ru.relics)RELIC[r]?.a?.(o);o.gun0=o.gun;runKey=key;runA={of:A,o};return o}
+const partOk=(k,v)=>{const A=AIR[Ru.plane];return!(k=='noz'&&!A.en.length)&&!(k=='nose'&&A.prop&&A.prop.z<A.nz+1.2&&!/horn|guns/.test(v))};
+function partOffer(n){const L=shufR(Object.keys(PFX).flatMap(k=>Object.keys(PFX[k]).filter(v=>Ru.parts[k]!=v&&partOk(k,v)).map(v=>[k,v]))),o=[],S=new Set();for(const q of L)if(!S.has(q[0])&&o.length<n){S.add(q[0]);o.push(q)}return o}
+const relicOffer=n=>shufR(Object.keys(RELIC).filter(k=>k=='chute'||!Ru.relics.includes(k))).slice(0,n);
+function runRelic(k){if(!RELIC[k])return;Ru.relics.push(k);RELIC[k].on?.()}
+function runPart(k,v){Ru.parts[k]=v;delete Ru.up[k];runDress()}
+const runHeal=n=>Ru.hp=clamp(Math.round(Ru.hp+n),1,100),runPay=n=>{n=Math.round(n*(has('coin')?1.3:1));Ru.scrap+=n;return n},runSave=()=>keep('fs_run',JSON.stringify(Ru));
+/* ----- a new run, or the one you left ----- */
+function runNew(){Ru={v:1,plane,level,act:0,at:null,way:[],hp:100,scrap:30,chute:1,relics:[],parts:{},up:{},q:[],fight:null,wins:0,kills:0,map:runMap(0)};runSave()}
+function runOpen(){fullScreen();snd.init();if(!Ru)runNew();rogWas??={plane,level};plane=Ru.plane;level=Ru.level;runDress();runPose();runShow()}
+/* the plane circles behind the screens, with its new parts on */
+function runPose(){snd.quiet();clearWorld();endMission();Rf=null;newPlayer();P.pos.set(-2600,Math.max(1250,groundH(-2600,5200)+450),5200);P.speed=150;P.vel.set(0,0,-150);viewCam(0);demoT=0;slow=1;slowT=0;msgT=0;feed=[];mode='over';wxSync();document.exitPointerLock?.()}
+function runLeave(){runD=null;Rf=null;if(rogWas){plane=rogWas.plane;level=rogWas.level;rogWas=null}}
+function runDrop(){Ru=null;try{localStorage.removeItem('fs_run')}catch{}}
+/* where you can go now */
+function runWays(){if(Ru.fight)return[Ru.fight.at];if(!Ru.at)return Ru.map[0].flatMap((n,c)=>n?[[0,c]]:[]);const[r,c]=Ru.at;if(r==RROW-1)return[[RROW,2]];return[...Ru.map[r][c].n].sort().map(q=>[r+1,q])}
+const nodeAt=([r,c])=>r==RROW?{t:'boss',n:[],x:0,y:0,st:Ru.act==2?1:0}:Ru.map[r][c];
+const nodeSays=n=>n.t=='fight'?PACK[n.k].d:n.t=='elite'?'An enemy ace with guards. Gives a relic too.':n.t=='shop'?'Buy parts, relics and repairs with scrap.':n.t=='rest'?'Repair your plane, or make a part better.':n.t=='chest'?'A relic for free.':n.t=='boss'?BOSS[Ru.act].d:'Anything can happen here.';
+const nodeName=n=>n.t=='fight'?PACK[n.k].n:n.t=='boss'?BOSS[Ru.act].n:NODE[n.t].n;
+function runGo(at){const n=nodeAt(at),F=t=>{Ru.fight={at,t,k:n.k||'patrol',st:n.st||0};runSave();runFly()};if(Ru.fight)return runFly();if(/fight|elite|boss/.test(n.t))return F(n.t);
+ runStep(at);if(n.t=='chest')Ru.q.push({s:'relic',o:relicOffer(1),say:`You also find ${runPay(20)} scrap in the chest.`});if(n.t=='rest')Ru.q.push({s:'rest'});if(n.t=='event')Ru.q.push({s:'event',id:pickR(Object.keys(EVENT).filter(k=>!Ru.seen?.includes(k)&&(!EVENT[k].ok||EVENT[k].ok()))) });
+ if(n.t=='event'){(Ru.seen??=[]).push(Ru.q[0].id);if(Ru.seen.length>5)Ru.seen.shift()}
+ if(n.t=='shop'){const c=v=>Math.round(v*(has('card')?.7:1));Ru.q.push({s:'shop',p:partOffer(3).map(q=>[...q,c(rand(38,60))]),r:relicOffer(2).map(k=>[k,c(rand(95,130))]),fix:c(35),up:c(50),ch:c(110)})}
+ runSave();runShow()}
+const runStep=at=>{Ru.at=at;Ru.way.push(at.join())};
+function runNext(){Ru.q.shift();runSave();runShow()}
+/* ----- things that happen on the way ----- */
+const EVENT={
+ wreck:{t:'A wreck in the water',d:'An old bomber lies half under water. Something shines inside.',o:[['Search it','60%: a relic. 40%: it blows up and you lose 15% hull.',()=>{if(Math.random()<.6){const k=relicOffer(1)[0];runRelic(k);return`You found ${RELIC[k].n}. ${RELIC[k].d}`}runHeal(-15);return'Boom! It was a trap. You lost 15% hull.'}],['Take the loose metal','25 scrap, no danger.',()=>`You got ${runPay(25)} scrap.`]]},
+ mech:{t:'The odd mechanic',d:'"I can make one of your parts better. I just have to hit your plane with a hammer first."',ok:()=>Object.keys(Ru.parts).some(k=>!Ru.up[k]),o:[['Let them do it','Lose 12% hull. A random part gets better.',()=>{const k=pickR(Object.keys(Ru.parts).filter(k=>!Ru.up[k]));runHeal(-12);Ru.up[k]=1;return`${PARTS[k][1][Ru.parts[k]]} is better now.`}],['No thanks','Nothing happens.',()=>'"Your loss!" You fly on.']]},
+ gull:{t:'The gambling seagull',d:'A seagull lands on your wing with two cups. "One has scrap under it. 30 to play."',ok:()=>Ru.scrap>=30,o:[['Play','Pay 30 scrap. Half the time you win 80.',()=>{Ru.scrap-=30;return Math.random()<.5?`You won ${runPay(80)} scrap! The seagull is angry.`:'Empty. The seagull laughs and flies away.'}],['Fly on','Nothing happens.',()=>'The seagull steals your sandwich instead.']]},
+ field:{t:'The empty airfield',d:'Nobody is here, but the doors are open.',o:[['Use the tools','Repair 25% hull.',()=>{runHeal(25);return'Good as new. Well, almost.'}],['Look through the shelves','Choose a part.',()=>{Ru.q.push({s:'part',o:partOffer(has('eye')?4:3)});return'There are some parts here.'}]]},
+ trade:{t:'The smuggler',d:'"I have something special. It costs a piece of your plane."',ok:()=>Ru.hp>30,o:[['Trade','Lose 25% hull. Get a relic.',()=>{runHeal(-25);const k=relicOffer(1)[0];runRelic(k);return`You got ${RELIC[k].n}. ${RELIC[k].d}`}],['Say no','Nothing happens.',()=>'The smuggler shrugs.']]},
+ trap:{t:'Ambush!',d:'Enemy jets come out of the clouds. They carry a lot of scrap.',o:[['Fight them','A hard fight, but you get 50 extra scrap.',()=>{Ru.fight={at:Ru.at,t:'fight',k:pickR(['patrol','hunt','heavy']),st:0,x:50};return'Here they come!'}],['Drop scrap and run','Lose up to 30 scrap.',()=>{Ru.scrap=Math.max(0,Ru.scrap-30);return'They stop to pick it up, and you get away.'}]]},
+ stone:{t:'The troll stone',d:'A big stone with a face. It looks hungry, and it likes plane parts.',ok:()=>Object.keys(Ru.parts).length>0,o:[['Feed it a part','Lose a random part. Get a relic.',()=>{const k=pickR(Object.keys(Ru.parts)),v=PARTS[k][1][Ru.parts[k]];delete Ru.parts[k];delete Ru.up[k];runDress();const r=relicOffer(1)[0];runRelic(r);return`It ate ${v} and gave you ${RELIC[r].n}. ${RELIC[r].d}`}],['Leave it alone','Nothing happens.',()=>'You feel it watching you.']]}};
+/* ----- the screens ----- */
+const rbtn=(n,d,f,o={})=>{const b=el('button',{className:'rc'+(o.c?' '+o.c:''),onclick:()=>{snd.bp(700,.06,.07);f()},disabled:!!o.off});b.append(el('b',{textContent:n}),el('span',{textContent:d||''}));if(o.s)b.append(el('small',{textContent:o.s}));return b};
+const icon=t=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${NODE[t].i}"/></svg>`,partN=(k,v)=>PARTS[k][1][v]+(k=='noz'?' pipes':k=='front'?' front wings':'');
+const partCard=(q,f,o={})=>{const[k,v]=q,old=Ru.parts[k];return rbtn(partN(k,v),partSays(k,v,.6),f,{...o,s:PARTS[k][0]+(old?`. Replaces ${partN(k,old)}`:'')+(o.s?'. '+o.s:'')})};
+function runShow(){const q=Ru.q[0],b=$('runb'),row=(...x)=>el('div',{className:'row'},...x),cards=(...x)=>el('div',{className:'rcs'},...x),p=t=>el('p',{textContent:t});b.textContent='';$('run').classList.toggle('mapv',!q);let H='';
+ // P.sp has to follow the parts you just took
+ if(P&&P.alive&&runAir(airOf(plane,paintOf(plane)))!==P.sp){const a=P.pos.clone(),d=demoT;P.remove();newPlayer();P.pos.copy(a);P.speed=150;demoT=d}
+ const stat=el('div',{id:'rstat'});for(const[n,v]of[['Act',`${Ru.act+1} of 3`],['Hull',Ru.hp+'%'],['Scrap',Ru.scrap],['Parachutes',Ru.chute]])stat.append(el('span',{},n+' ',el('b',{textContent:v})));
+ const mine_=el('div',{id:'rmine'});{const L=Object.keys(Ru.parts);mine_.append(el('h3',{textContent:'Your parts'}));if(!L.length)mine_.append(el('small',{textContent:'None yet. Win a fight to choose one.'}));for(const k of L)mine_.append(el('div',{},el('b',{textContent:partN(k,Ru.parts[k])+(Ru.up[k]?' (better)':'')}),' ',partSays(k,Ru.parts[k],upBy(k))));mine_.append(el('h3',{textContent:'Your relics'}));if(!Ru.relics.length)mine_.append(el('small',{textContent:'None yet. Aces, chests and bosses have them.'}));for(const k of Ru.relics)mine_.append(el('div',{},el('b',{textContent:RELIC[k].n}),' ',RELIC[k].d))}
+ if(!q){H=Ru.fight?'Fight again':'Choose your way';const W=runWays(),wk=W.map(String),m=el('div',{id:'rmap'}),X=(n,c)=>(c+.5+(n.x||0))/RCOL*100,Y=(n,r)=>100-(r+.55+(n.y||0))/(RROW+1.1)*100;let s='';
+  Ru.map.forEach((R_,r)=>R_.forEach((n,c)=>{if(!n)return;for(const t of r==RROW-1?[2]:n.n){const z=nodeAt([r+1,t]),i=Ru.way.indexOf(r+','+c),on=i>=0&&(Ru.way[i+1]==(r+1)+','+t||String(Ru.at)==r+','+c&&!Ru.fight),done=i>=0&&Ru.way[i+1]==(r+1)+','+t;s+=`<line x1="${X(n,c)}" y1="${Y(n,r)}" x2="${X(z,t)}" y2="${Y(z,r+1)}" class="${done?'done':on?'on':''}"/>`}}));
+  m.innerHTML=`<svg class="ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${s}</svg>`;const put=(n,r,c)=>{const id=r+','+c,can=wk.includes(id),b_=el('button',{className:'nd '+n.t+(can?' can':Ru.way.includes(id)?' was':''),title:nodeName(n)+(n.st?' in a storm':''),disabled:!can,onclick:()=>runGo([r,c])});b_.innerHTML=icon(n.t);b_.setAttribute('aria-label',nodeName(n));b_.style.left=X(n,c)+'%';b_.style.top=Y(n,r)+'%';m.append(b_)};
+  Ru.map.forEach((R_,r)=>R_.forEach((n,c)=>n&&put(n,r,c)));put(nodeAt([RROW,2]),RROW,2);
+  const side_=el('div',{id:'rside'},stat);W.forEach((a,i)=>{const n=nodeAt(a),e=rbtn(nodeName(n),nodeSays(n),()=>runGo(a),{c:i?'':'go',s:n.st?'Storm: rain, wind and lightning':''}),k=m.querySelectorAll('.nd.can')[i];e.insertAdjacentHTML('afterbegin',icon(n.t));if(k){e.onpointerenter=e.onfocus=()=>k.classList.add('hot');e.onpointerleave=e.onblur=()=>k.classList.remove('hot')}side_.append(e)});
+  const key=el('div',{id:'rkey'});for(const t of['fight','elite','shop','rest','chest','event','boss']){const s_=el('span',{});s_.innerHTML=icon(t);s_.append(NODE[t].n);key.append(s_)}
+  let sure=false;const giv=el('button',{textContent:'End this run',onclick(){if(!sure){sure=true;giv.textContent='Really end it?';return}runEnd(false,'You ended the run')}});side_.append(row(el('button',{id:'runx',textContent:'Back to menu',title:'The run is saved',onclick:toMenu}),giv),mine_);b.append(el('div',{},m,key),side_)}
+ else if(q.s=='part'){H=q.t||'Choose a part';b.append(stat,p(q.say||'Take one of these.'),cards(...q.o.map(x=>partCard(x,()=>{runPart(...x);runNext()}))),row(el('button',{id:'runx',textContent:'Take 15 scrap instead',onclick(){runPay(15);runNext()}})),mine_)}
+ else if(q.s=='relic'){H=q.o.length>1?'Choose a relic':'A relic!';b.append(stat,p(q.say||(q.o.length>1?'Take one of these. You keep it for the whole run.':'You keep it for the whole run.')),cards(...q.o.map(k=>rbtn(RELIC[k].n,RELIC[k].d,()=>{runRelic(k);runNext()},{s:'Take it'}))),mine_)}
+ else if(q.s=='rest'){H='Workshop';const L=Object.keys(Ru.parts).filter(k=>!Ru.up[k]);b.append(stat,p('There is only time for one thing.'),cards(rbtn('Repair',`From ${Ru.hp}% to ${Math.min(100,Ru.hp+35)}% hull.`,()=>{runHeal(35);runNext()}),...L.map(k=>rbtn('Better '+partN(k,Ru.parts[k]).toLowerCase(),partSays(k,Ru.parts[k],1.5),()=>{Ru.up[k]=1;runNext()},{s:'Now: '+partSays(k,Ru.parts[k],.6)}))))}
+ else if(q.s=='shop'){H='Shop';const buy_=(c,f)=>()=>{if(Ru.scrap<c)return;Ru.scrap-=c;f();runSave();runShow()},o=c=>({s:c+' scrap',off:Ru.scrap<c});b.append(stat,p('Scrap is only good in this run, so spend it.'),cards(...q.p.map((x,i)=>partCard(x,buy_(x[2],()=>{runPart(x[0],x[1]);q.p.splice(i,1)}),o(x[2]))),...q.r.map((x,i)=>rbtn(RELIC[x[0]].n,RELIC[x[0]].d,buy_(x[1],()=>{runRelic(x[0]);q.r.splice(i,1)}),{...o(x[1]),s:'Relic. '+x[1]+' scrap'})),rbtn('Repair','25% hull.',buy_(q.fix,()=>runHeal(25)),{s:q.fix+' scrap',off:Ru.scrap<q.fix||Ru.hp>=100}),...(q.chs?[]:[rbtn('Parachute','One more chance when your plane is lost.',buy_(q.ch,()=>{Ru.chute++;q.chs=1}),o(q.ch))])),row(el('button',{id:'runx',className:'go',textContent:'Leave the shop',onclick:runNext})),mine_)}
+ else if(q.s=='event'){const E=EVENT[q.id];H=E.t;if(q.res)b.append(stat,p(q.res),row(el('button',{id:'runx',className:'go',textContent:Ru.fight?'Fight':'Go on',onclick(){runNext();if(Ru.fight)runFly()}})));else b.append(stat,p(E.d),cards(...E.o.map(([n,d,f])=>rbtn(n,d,()=>{q.res=f();runSave();runShow()}))))}
+ else if(q.s=='saved'){H='Saved!';b.append(stat,p(q.res),row(el('button',{id:'runx',className:'go',textContent:'Back to the map',onclick:runNext})),mine_)}
+ else if(q.s=='end'){H=q.won?'You won the run!':q.t;b.append(p(q.say),row(el('button',{className:'go',textContent:'New run',onclick(){runDrop();runLeave();runOpen()}}),el('button',{id:'runx',textContent:'Back to menu',onclick(){runDrop();toMenu()}})),mine_)}
+ $('runt').textContent=H;panel('run');$('run').scrollTop=0}
+function runEnd(won,t){const n=Ru.wins,c=n*8+Ru.act*60+(won?300:0),B=runBest(),far=Ru.act*10+(Ru.at?.[0]??-1)+1+(won?10:0),rec=!B||far>B.far;if(rec)keep('fs_runbest',JSON.stringify({far,act:Ru.act+1,won:won||B?.won||false}));coins+=c;keep('fs_coins',coins);Ru.fight=null;
+ const say_=`${won?'All three bosses are down. ':`You reached act ${Ru.act+1} of 3. `}You won ${n} ${n==1?'fight':'fights'} and shot down ${Ru.kills} ${Ru.kills==1?'plane':'planes'}. You earned ${c} coins.${rec&&n?' That is your best run so far!':''}`,q={s:'end',won,t,say:say_};Ru.q=[q];try{localStorage.removeItem('fs_run')}catch{}if(!P?.alive)runPose();runShow()}
+/* ----- the fight ----- */
+function runFly(){inp.mouse=false;start();panel('');lockMouse();$('gl').focus?.()}
+function rogFoe(k,o={}){const a=Math.atan2(-P.pos.x,-P.pos.z)+rand(-.6,.6),d=rand(3800,5000),i=foes.length,e=addFoe({k,name:o.n||'Bandit',s:o.s,hp:o.hp||clamp(60*AIR[k].hull,45,85)*(o.hm||1),x:P.pos.x+Math.sin(a)*d+i*130,z:P.pos.z+Math.cos(a)*d+i*90,y:P.pos.y+rand(-150,500),skill:o.sk});e.mk=o.mt||1;e.mt=(rand(8,14)+i*2.5)*LV().mt*e.mk+(has('radio')?10:0);if(o.boss){e.boss=o.boss;e.bs=o.bs||1}return e}
+function rogStart(){const f=Ru.fight||{t:'fight',k:'patrol',at:[0,0]},a=Ru.act,r=f.at[0],lv=LV(),K=PACK[f.k],n=clamp(2+(a>0)+(r>=4)+K.c+lv.n,1,7),sk=.34+a*.15+r*.025+(K.sk||0),hm=(K.hp||1)*(1+a*.2),W=m=>()=>{for(let i=0;i<m;i++)rogFoe(pickR(K.k),{hm,sk,mt:K.mt})};
+ wave=3+a*2+(r/3|0);P.hp=Ru.hp;Rf={q:[],t:.8,d:0,bub:has('bub'),rod:has('rod')?3:0,k:0,boss:[],hp0:Ru.hp,name:nodeName({t:f.t,k:f.k})};const q=Rf.q;
+ if(f.t=='elite'){const m=clamp(1+(a>0)+lv.n,0,3);q.push(()=>{Rf.boss.push(rogFoe(pickR(['arrow','talon','kite']),{s:'ace',n:'Ace',hp:220+a*110,sk:.5+a*.14,boss:'ace'}));W(m)()})}
+ else if(f.t=='boss'&&a==0)q.push(()=>{Rf.boss.push(rogFoe('whale',{n:'The Iron Whale',hp:1000,sk:.25,boss:'whale',bs:1.9}));for(let i=0;i<Math.max(1,2+lv.n);i++)rogFoe('swift',{sk:.3})});
+ else if(f.t=='boss'&&a==1)q.push(()=>{for(const[k,n]of[['arrow','Red Twin'],['talon','Black Twin']])Rf.boss.push(rogFoe(k,{s:'ace',n,hp:750,sk:.68,boss:'twin',bs:1.2}))});
+ else if(f.t=='boss')q.push(()=>{Rf.boss.push(rogFoe('kite',{s:'ace',n:'The Storm King',hp:2300,sk:.85,boss:'king',bs:1.7}));W(Math.max(1,1+lv.n))()});
+ else{q.push(W(n));if(a==2||a==1&&r>=4)q.push(W(Math.max(1,n-1-(K.c>0))))}
+ say(f.t=='boss'?BOSS[a].n:Rf.name,3.2)}
+function rogStep(dt){if(!Rf||!P.alive)return;const L=foes.filter(e=>e.alive);P.sp.gun=P.sp.gun0*(has('rage')&&P.hp<35?1.5:1);
+ if(Rf.won!=null){if((Rf.won-=dt)<0)rogWin();return}
+ if(!L.length){if(Rf.q.length){if((Rf.t-=dt)<0){Rf.t=3;Rf.q.shift()();if(Rf.d++)say('More of them!',2.5)}}else{Rf.won=2.8;slow=.3;slowT=1.1;mis.forEach(endMis);mis=[];say(Rf.boss.length&&Ru.fight.t=='boss'?BOSS[Ru.act].n+' is down!':'You won the fight',3);snd.bp(880,.12,.12);later(.16,()=>snd.bp(1320,.3,.12))}return}
+ if(Rf.rod>0&&(Rf.rod-=dt)<=0){const e=pickR(L);strike(e.pos.clone());e.hp=Math.max(1,e.hp-Math.min(e.max*.5,150));feedAdd(`Lightning hit ${e.name}`)}
+ for(const e of Rf.boss)if(e.alive)bossStep(e,dt)}
+/* what bosses can do that others cannot */
+function bossStep(e,dt){const d=e.pos.distanceTo(P.pos),down=P.parked||P.auto||P.safe>0,hard=LV();e.bt=(e.bt??6)-dt;
+ if(e.boss=='whale'){// guns that turn: they follow you when you come close, in short bursts
+  if(!down&&d<1050){e.tg=(e.tg||0)-dt;if(e.tg<-2.6)e.tg=.8;if(e.tg>0&&(e.ts=(e.ts||0)-dt)<0){e.ts=.17;const v=V3().copy(P.pos).addScaledVector(P.vel,d/1250).sub(e.pos).normalize();shoot(e,v,.032*hard.aim,true)}}}
+ if(e.boss=='twin'&&!e.mad&&Rf.boss.some(o=>!o.alive)){e.mad=1;e.skill=Math.min(1,e.skill+.2);e.mk=.5;e.mt=3;say(e.name+' is angry!',2.5)}
+ if(e.boss=='king'){const s=e.hp<e.max*.33?2:e.hp<e.max*.66?1:0;if(s>(e.ca||0)){e.ca=s;for(let i=0;i<Math.max(1,2+hard.n);i++)rogFoe(pickR(['kite','talon']),{sk:.5});say('The Storm King calls for help!',2.5);strike(e.pos.clone())}}
+ // two missiles at once now and then
+ if(e.boss!='ace'&&e.bt<0&&!down&&d>700&&d<3600&&!mis.some(m=>m.foe&&m.t===P)){e.bt=rand(13,18)*hard.mt;const n=e.boss=='king'?2:1;for(let i=0;i<n;i++)later(i*.7,()=>{if(e.alive&&P?.alive&&mode=='play')fire(e,P,true)})}}
+function rogWin(){const f=Ru.fight,B=f.t=='boss',E=f.t=='elite',s=runPay((B?70:E?38:rand(18,28)+Ru.act*5+(f.x||0))*(P.sp.luck||1));Ru.hp=clamp(Math.round(P.hp),1,100);if(has('tool'))runHeal(8);Ru.wins++;if(!f.x)runStep(f.at);Ru.fight=null;snd.quiet();
+ const last=B&&Ru.act==2;if(!last){Ru.q.push({s:'part',t:B?'Boss beaten':'Fight won',o:partOffer(has('eye')?4:3),say:`You got ${s} scrap. Choose one part.`});if(E)Ru.q.push({s:'relic',o:relicOffer(1),say:'The ace dropped something. You keep it for the whole run.'});if(B){Ru.q.push({s:'relic',o:relicOffer(3)});Ru.act++;Ru.at=null;Ru.way=[];Ru.map=runMap(Ru.act);runHeal(40)}}
+ runSave();runPose();if(last)runEnd(true,'');else runShow()}
+/* your plane is lost: a parachute brings you back to the map */
+function rogLost(){const why=P.why;if(Ru.chute>0){Ru.chute--;Ru.hp=Math.max(40,Math.min(Ru.hp,60));Ru.q.unshift({s:'saved',res:`${why}. Your parachute opened, and you got your plane back with ${Ru.hp}% hull. ${Ru.chute?`Parachutes left: ${Ru.chute}.`:'That was the last parachute!'} The enemies are still there.`});runSave();runPose();return runShow()}
+ runEnd(false,why)}
+const rogHit=n=>{if(Rf?.bub&&n>1){Rf.bub=false;feedAdd('The bubble took the hit');snd.bp(1500,.12,.1);return true}return false};
+function rogKill(e){if(!Rf)return;Ru.kills++;Rf.k++;if(has('bat')&&P.alive&&P.hp<100){P.hp=Math.min(100,P.hp+3)}if(has('reel')&&Rf.k%2==0&&mslN<misMax()){mslN++;hideUsed();feedAdd('One missile back')}}
+function rogHud(X,Y,sm){if(!Rf||!Ru)return;tx(`Act ${Ru.act+1}, ${Rf.name}`,20,34,18,'left','#fff',1);const n=foes.filter(e=>e.alive).length;tx(n?`${n} ${n==1?'enemy':'enemies'} left`:'',20,56,13);tx(Ru.scrap+' scrap',20,75,13);
+ Rf.boss.filter(e=>e.alive).forEach((e,i)=>{const w=sm?180:380,y=(sm?22:72)+i*(sm?26:28);tx(e.name,X,y,sm?13:16,'center','#fff',1);cx.fillStyle='rgba(6,14,20,.65)';cx.fillRect(X-w/2,y+7,w,8);cx.fillStyle=RED;cx.fillRect(X-w/2,y+7,w*clamp(e.hp/e.max,0,1),8)})}
+const runAbout=()=>{const B=runBest();return Ru?`You have a run going: act ${Ru.act+1} of 3, ${Ru.hp}% hull, flying ${AIR[Ru.plane].name}. Press Fly to go on.`:'Choose your way on a map. Win a fight and choose one of three parts. Collect relics and beat three bosses. Your plane starts without parts.'+(B?B.won?' You have won a run!':` Best so far: act ${B.act} of 3.`:'')};

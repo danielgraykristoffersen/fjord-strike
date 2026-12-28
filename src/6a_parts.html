@@ -51,12 +51,12 @@ const misOn=(j,i)=>{if(!j.lost)return true;const x=j.A.mp[i][0];return!(Math.abs
 const FIT={b:0,w:2,l:1,p:1,r:1,y:1,v:1,on:0};
 function fitOf(A,lost){if(!lost)return FIT;const C=cutsOf(A),L=lost&1,R=lost>>1&1,w=2-L-R,s=C.tied?w:2-(lost>>2&1)-(lost>>3&1),f=!C.has?1:C.two?1-((lost>>4&1)+(lost>>5&1))/2:lost>>4&1?0:1;return{on:1,b:L-R,w,l:[.03,.6,1][w],p:[.3,.68,1][s]*[.3,.78,1][w],r:[.25,.6,1][w]*[.75,.85,1][s],y:lerp(.3,1,f),v:[.6,.84,1][w]*[.93,.97,1][s]}}
 /* which part did it hit? p and d: a line through the world. -1 is the body */
-function partAt(e,p,d){if(!e.j||e.ground)return-1;const C=cutsOf(e.sp),k=1/(e.big||1),q=lq.copy(e.q).invert(),o=V3().subVectors(p,e.pos).applyQuaternion(q).multiplyScalar(k).add(rv(1.7)),v=V3().copy(d).applyQuaternion(q).normalize();o.addScaledVector(v,-60);v.multiplyScalar(120);
+function partAt(e,p,d){if(!e.j||e.ground||e.boss)return-1;const C=cutsOf(e.sp),k=1/(e.big||1),q=lq.copy(e.q).invert(),o=V3().subVectors(p,e.pos).applyQuaternion(q).multiplyScalar(k).add(rv(1.7)),v=V3().copy(d).applyQuaternion(q).normalize();o.addScaledVector(v,-60);v.multiplyScalar(120);
  let b=-1,m=segD(o,v,V3(0,0,e.sp.nz),V3(0,0,e.sp.tz-e.sp.nz))-.62;C.seg.forEach((s,i)=>{if(!s||lostIn(e,i))return;const l=segD(o,v,s[0],s[1])-(i<2?.35:.1);if(l<m){m=l;b=i}});
  // shots spread out: many that go for the body still catch a wing
  if(b<0&&Math.random()<.45){const w=Math.random()<.5?0:1;b=lostIn(e,w)?1-w:w}return b}
 /* n is in the same points as the whole hull. Returns true when the part came off */
-function hurtPart(e,i,n){if(i<0||e.ground||!cutsOf(e.sp).seg[i]||lostIn(e,i))return false;e.ph[i]-=n/((e.max||100)*(e===P?i<2?.22:.17:i<2?.65:.4));if(e.ph[i]>0)return false;losePart(e,i);return true}
+function hurtPart(e,i,n){if(i<0||e.ground||e.boss||!cutsOf(e.sp).seg[i]||lostIn(e,i))return false;e.ph[i]-=n/((e.max||100)*(e===P?i<2?.22:.17:i<2?.65:.4));if(e.ph[i]>0)return false;losePart(e,i);return true}
 function losePart(e,i,quiet){const A=e.sp,C=cutsOf(A);if(!C.seg[i]||lostIn(e,i))return;const mine=e===P;e.lost|=1<<i;if(i<2&&C.tied)e.lost|=i?8:4;e.ph[i]=0;e.dm=fitOf(A,e.lost);(e.lt??=[])[i]=T;wear(e.j,e.lost);
  if(mine){e.j.mis.forEach((m,k)=>{if(m.visible&&!misOn(e.j,k)){m.visible=false;mslN--}});mslN=Math.max(0,mslN)}else e.j.mis.forEach((m,k)=>{if(!misOn(e.j,k))m.visible=false});
  // the part tumbles away with fire on it

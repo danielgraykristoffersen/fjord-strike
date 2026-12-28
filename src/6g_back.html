@@ -2,15 +2,17 @@
 /* ---------- bring the player back after the graphics stopped (see glStop in the render part) ---------- */
 const hideUsed=()=>{let n=0;P.j.mis.forEach((m,k)=>{m.visible=misOn(P.j,k)&&n<mslN;if(m.visible)n++});mslN=n};
 glSave=()=>{const m=mode;if(m=='load')return null;const s={gm,mi,fly:flyWas||fly,from,level,plane};document.exitPointerLock?.();snd.quiet();
- if(score>best&&gm!='net'){best=score;try{localStorage.fs_best=best}catch{}}
+ if(score>best&&gm!='net'&&gm!='rog'){best=score;try{localStorage.fs_best=best}catch{}}
  if(m=='shop'){savePaint();s.shop=1}
  else if(gm=='net'&&NET.on){s.net=NET.host?1:NET.code;try{NET.peer?.destroy()}catch{}}
+ else if(gm=='rog'&&m!='menu'){s.rog=1;if(rogWas){s.plane=rogWas.plane;s.level=rogWas.level}}
  else if((m=='play'||m=='pause')&&P?.alive){if(/mis|learn|post/.test(gm))s.mis=1;else s.f={wave,score,kills,left:foes.filter(e=>e.alive&&!e.ground).length,mslN,flN,ammoN,cam:inp.cam==1?1:0,yaw:inp.yaw,pitch:inp.pitch,deck:!!P.deck,park:FT||P.parked||P.auto?ST.indexOf(nearSt().q):-1,lost:P.lost,ph:[...P.ph],pos:P.pos.toArray(),q:P.q.toArray(),vel:P.vel.toArray(),o:Object.fromEntries(['hp','speed','thr','eng','fuel','bf','gp','gt','fp','ft','gnd','tip','dist','time'].map(k=>[k,P[k]]))}}
  mode='load';return s};
 function glSet(s){gm=s.gm;mi=s.mi;fly=s.fly;from=s.from;level=s.level;plane=s.plane}
 function glBack(s,note){tell();
  if(s.net){openNet();if(s.net===1)netMsg(note+' Your room closed, so make a new one.');else{joinRoom(s.net)}return}
  if(s.shop)return openShop();
+ if(s.rog&&Ru)return runOpen();
  const f=s.f;if(!f&&!s.mis){$('about').textContent=note;return}
  start();if(s.mis)note+=gm=='learn'?' The lesson starts again.':gm=='post'?' You start from the main base again.':' The mission starts again.';
  if(f){if(f.deck)toShip();else if(f.park>=0)parkAt(ST[f.park],true);else{P.pos.fromArray(f.pos);P.q.fromArray(f.q);P.f.copy(fw(P.q));P.vel.fromArray(f.vel);inp.yaw=f.yaw;inp.pitch=f.pitch;camera.quaternion.copy(P.q);camera.position.set(0,5.5,21).applyQuaternion(P.q).add(P.pos)}

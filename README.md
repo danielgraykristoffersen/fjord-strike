@@ -45,7 +45,9 @@ The Linux version is new. [An automatic test](https://github.com/andreasgraykris
 - **Online:** everyone against everyone, up to eight players. Make a room and share its five-letter code, or join a random lobby.
 - **Land and change your plane:** get out at an airfield, swap parts or the whole plane, and take off again. See below.
 - **Customize:** change almost everything on every plane. See below.
-- **Missions:** fly through rings, destroy radar stations, sink warships, defend the airfield, launch from the carrier and land on it again, or go on safari.
+- **Missions:** fly through rings, destroy radar stations, sink warships, defend the airfield, launch from the carrier and land on it again, go on safari, or land on the sea and rescue people from life rafts.
+- **Roguelike:** choose your way on a map, win fights, take one of three parts after each, collect relics and beat three bosses. The run is saved, so you can go on later.
+- **Storms and seaplanes:** set Weather to Storm for rain, lightning, wind and high waves. The Heron, or any plane with floats, lands on water.
 - **Free roam:** no enemies, fly where you like.
 - **Easy flying:** point the mouse and the jet follows.
 - **Realistic flying:** you hold the stick. Take off, raise the wheels, watch your speed and fuel, and land again.

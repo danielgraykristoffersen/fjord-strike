@@ -80,7 +80,7 @@ const houseF=COMMON+`precision highp sampler2DArray;uniform sampler2DArray uDet;
  else{c=vec3(.80,.85,.93)*(.94+.08*n1.g);h=n1.r*.018;}
  vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
  if(k>.01&&gl<.5){vec3 X=dFdx(vW),Y=dFdy(vW),r1=cross(Y,N),r2=cross(N,X);float D=dot(X,r1);vec3 g=sign(D)*(dFdx(h)*r1+dFdy(h)*r2);N=normalize(max(abs(D),1e-9)*N-clamp(g,-abs(D)*1.5,abs(D)*1.5));}
- vec3 V=normalize(cameraPosition-vW);float sun=vS*cloudShade(vW);vec3 L=uSunCol*max(dot(N,uSun),0.)*sun+uAmb*(.62+.38*N.y)+uSunCol*uSun.y*.05*(1.-N.y);vec3 o=c*L;
+ vec3 V=normalize(cameraPosition-vW);float sun=vS*cloudShade(vW);vec3 L=uSunCol*max(dot(N,uSun),0.)*sun+uAmb*(.76+.36*N.y)+uSunCol*uSun.y*.05*(1.-N.y);vec3 o=c*L;
  #if MAPK==2
   if(m!=2.&&m!=7.)o=mix(o,vec3(.80,.85,.93)*L,smoothstep(.55,.8,N.y));
  #endif

@@ -1,9 +1,9 @@
 
 /* ---------- the sea as the game feels it: the same Gerstner waves the graphics card draws ---------- */
-const WV=WAVES.filter(w=>w[3]>.09).map(([a,b,L,A])=>{const l=Math.hypot(a,b),w=6.28318/L;return[a/l,b/l,w,A,Math.sqrt(9.8*w)]});
+const WV=WAVES.filter(w=>w[3]>.09).map(([a,b,L,A])=>{const l=Math.hypot(a,b),w=6.28318/L;return[a/l,b/l,w,A,Math.sqrt(9.8*w),smooth(20,100,L)]});
 const seaAm=(x,z)=>{const d=smooth(1,26,-groundH(x,z));return d<=0?0:d*(.6+.9*zNoise(x+U.uT.value*3.12,z+U.uT.value*3.12,5200))};
 /* height of the water over one spot. Waves also push the water sideways, so look for the bit of water that ended up here */
-function seaAt(x,z,am=seaAm(x,z)){if(am<=0)return 0;const t=U.uT.value;let qx=x,qz=z,y=0;for(let i=0;i<4;i++){let ox=0,oz=0;y=0;for(const[a,b,w,A,s]of WV){const f=(a*qx+b*qz)*w-t*s,k=A*Math.sin(f);ox-=a*k;oz-=b*k;y+=A*Math.cos(f)}if(i<3){qx=x-ox*am*WQ;qz=z-oz*am*WQ}}return y*am}
+function seaAt(x,z,am=seaAm(x,z)){if(am<=0)return 0;const t=U.uT.value,S_=U.uSea.value.x-1,WQ=U.uSea.value.y;let qx=x,qz=z,y=0;for(let i=0;i<4;i++){let ox=0,oz=0;y=0;for(const[a,b,w,A,s,L]of WV){const f=(a*qx+b*qz)*w-t*s,B=A*(1+S_*L),k=B*Math.sin(f);ox-=a*k;oz-=b*k;y+=B*Math.cos(f)}if(i<3){qx=x-ox*am*WQ;qz=z-oz*am*WQ}}return y*am}
 
 /* ---------- light with a real range: explosions light up what is around them, and the eye gets used to bright and dark ---------- */
 const LITS=[];Object.assign(R,{uFl:{value:Array.from({length:4},()=>new THREE.Vector4())},uFlc:{value:Array.from({length:4},V3)},uFln:{value:0}});
@@ -12,6 +12,9 @@ function lightStep(dt){for(const f of LITS)f.l-=dt;for(let i=LITS.length;i--;)if
 const EYEU={tC:{value:null},tP:{value:null},uK:{value:1},uFr:{value:0}},eyeRT=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false}));
 const eyeMat=fsm(EYEU,`varying vec2 vU;uniform sampler2D tC,tP;uniform float uK,uFr;void main(){float s=0.,w=0.;vec2 j=fract(vec2(uFr*.618034,uFr*.754878));for(int y=0;y<7;y++)for(int x=0;x<11;x++){vec2 u=(vec2(x,y)+j)/vec2(11.,7.);vec2 q=u-.5;float k=1.2-dot(q,q)*2.;s+=log(clamp(dot(textureLod(tC,u,0.).rgb,vec3(.25,.65,.1)),.004,12.))*k;w+=k;}s/=w;float p=texture2D(tP,vec2(.5)).r;gl_FragColor=vec4(mix(p,s,uK),0.,0.,1.);}`);
 let eyeT=0,eyeOn=false;function eyeStep(){const t=performance.now(),dt=Math.min(.1,(t-eyeT)/1000);eyeT=t;EYEU.tC.value=rt2.texture;EYEU.tP.value=eyeRT[0].texture;EYEU.uFr.value=(EYEU.uFr.value+1)%512;EYEU.uK.value=eyeOn?1-Math.exp(-dt*1.3):1;eyeOn=true;pass(eyeMat,eyeRT[1]);eyeRT.reverse();F.tL.value=eyeRT[0].texture}
+
+/* the air behind a jet engine shimmers */
+function heatStep(){const h=F.uHt.value;h.w=0;if(weak||!P||!P.alive||inp.cam==1||mode!='play'&&mode!='menu'||!P.j.g.visible||FT||!P.sp.en.length)return;const e=P.sp.en[0],q=V3(0,e[1],e[2]+3.2).applyQuaternion(P.q).add(P.pos),d=q.distanceTo(camera.position);if(d>90)return;q.project(camera);if(q.z>1)return;const pw=fly=='real'?P.eng:P.thr;h.set(q.x*.5+.5,q.y*.5+.5,clamp(1.7/d*(1+Math.abs(e[0])*.6),.02,.22),(.0006+.0016*pw+.0022*P.ab)*Math.min(1,14/d))}
 
 /* ---------- drops and sparks: thousands of particles that the graphics card moves by itself ----------
  Only the place, speed and time of birth are sent. Gravity, air drag and fading are worked out in the shader */

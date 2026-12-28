@@ -67,7 +67,7 @@ Tree treeAt(vec2 cell){Tree t;float r=hs(cell),r2=hs(cell+71.3),r3=hs(cell+13.7)
 #endif
  t.sh=textureLod(uS,uv,0.).r;return t;}
 `;
-const LEAF=`vec3 leafLight(vec3 c,vec3 n,float ao,float sh,vec3 P,vec3 V){float s=sh*cloudShade(P),b=max(dot(V,uSun),0.);vec3 L=uSunCol*(max(dot(n,uSun)*.72+.28,0.)*mix(.10,1.,ao*ao)+.55*b*b*b*ao)*s+uAmb*(.68+.32*n.y)*mix(.12,1.,ao)*1.25+uSunCol*uSun.y*.06*ao;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,1.22);
+const LEAF=`vec3 leafLight(vec3 c,vec3 n,float ao,float sh,vec3 P,vec3 V){float s=sh*cloudShade(P),b=max(dot(V,uSun),0.);vec3 L=uSunCol*(max(dot(n,uSun)*.72+.28,0.)*mix(.10,1.,ao*ao)+.55*b*b*b*ao)*s+uAmb*(.68+.32*n.y)*mix(.22,1.,ao)*1.30+uSunCol*uSun.y*.09*ao;c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,mix(.88,1.20,s));
 #if MAPK==2
  c=mix(c,vec3(.74,.79,.86),smoothstep(-.05,.55,n.y)*.72*smoothstep(.25,.8,ao));
 #endif

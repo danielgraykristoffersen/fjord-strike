@@ -39,13 +39,13 @@ function padMove(dx,dy){const E=padCheck(),c=document.activeElement;if(!E)return
  padPut(B&&find(E.filter(e=>B.contains(e)))||find(E.filter(e=>!(B&&B.contains(e))&&seen(e))))}
 function padPress(){if(!padCheck())return;const e=document.activeElement;if(e.type=='text')return padKeys(e);if(e.type!='range'&&e.tagName!='SELECT'){const q=padBox(e);pd.at=[q.left+q.width/2,q.top+q.height/2];pd.was=e.closest('#shbody')?padName(e):null;e.click()}}
 const padName=e=>e.textContent+'|'+(e.title||e.getAttribute('aria-label')||'')+'|'+e.type;
-function padBack(){const p=padRoot()?.id;if(p=='sett')sett(false);else if(p=='ctrl')ctrlOpen(false);else if(p=='shop'){if(sh.in){lookIn(false);side()}else closeShop()}else if(p=='miss')$('mback').click();else if(p=='net')$('nback').click();else if(p=='pause')pause(false);else if(p=='over')toMenu()}
+function padBack(){const p=padRoot()?.id;if(p=='sett')sett(false);else if(p=='ctrl')ctrlOpen(false);else if(p=='shop'){if(sh.in){lookIn(false);side()}else closeShop()}else if(p=='miss')$('mback').click();else if(p=='net')$('nback').click();else if(p=='pause')pause(false);else if(p=='run')$('runx')?.click();else if(p=='over')toMenu()}
 function padMenu(b,L,Q,hit,dt){const p=padRoot()?.id;if(!p)return;padCheck();const x=b[15]||L[0]>.4?1:b[14]||L[0]<-.4?-1:0,y=b[13]||L[1]>.4?1:b[12]||L[1]<-.4?-1:0,ax=Math.abs(L[0])>Math.abs(L[1])||b[14]||b[15],d=ax&&x?[x,0]:y?[0,y]:x?[x,0]:null,s=String(d);
  if(!d)pd.dir='';else if(s!=pd.dir){pd.dir=s;pd.rep=.36;padMove(...d)}else if((pd.rep-=dt)<0){pd.rep=.1;padMove(...d)}
  if(p=='osk'){if(hit(1))$('osk').back();else if(hit(9))$('osk').done();else if(hit(0))padPress();return}
  if(p=='shop')padShop(b,Q,hit,dt);
  if(hit(0))padPress();else if(hit(1)){padUp();padBack()}else if(hit(9)){if(p=='shop'){padUp();closeShop()}else if(p=='sett')sett(false);else if(p=='ctrl')ctrlOpen(false);else if(p=='net')($('nin').hidden?$('nhost'):$('nfly')).click();else({menu:$('fly'),pause:$('resume'),over:$('again')})[p]?.click()}
- else if(p!='sett'&&p!='ctrl'&&p!='over'&&(p!='pause'||!$('npl').hidden)&&(hit(4)||hit(5))&&p!='shop'){nextPlane(hit(5)?1:-1);tell()}}
+ else if(p!='sett'&&p!='ctrl'&&p!='over'&&p!='run'&&(p!='pause'||!$('npl').hidden)&&(hit(4)||hit(5))&&p!='shop'){nextPlane(hit(5)?1:-1);tell()}}
 /* paint shop: the right stick moves the brush, the right trigger paints */
 const padSend=t=>$('gl').dispatchEvent(new PointerEvent(t,{pointerId:77,pointerType:'mouse',button:0,clientX:pd.x,clientY:pd.y,bubbles:true}));
 function padUp(){if(pd.down){pd.down=false;padSend('pointerup')}}
