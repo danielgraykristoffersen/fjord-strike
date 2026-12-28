@@ -33,7 +33,9 @@ The Linux version is new. [An automatic test](https://github.com/andreasgraykris
 
 ## What you can do
 
-- **Dogfight:** hunt waves of enemy jets with a gun and missiles. They shoot back, drop flares and turn away from your missiles. Bullets and missiles run out, and you only get new ones by landing, so do not waste them. While you land and stand on the ground the enemies wait.
+- **Flight school:** five short lessons that teach you everything, one step at a time: flying, fighting, the airfield, Realistic flying, and the rest. The box at the top says what to do and which key to press. If you crash you go on with the same step, and you can skip a step in the pause menu.
+- **Delivery:** fly parcels to other airfields for coins. Pizza gets cold, eggs crack when you turn too hard, a piano makes the plane slow and heavy, thieves come after the secret box, and food for campers is dropped by parachute on the orange smoke. Press **E** on the ground to get another parcel.
+- **Dogfight:** hunt waves of enemy jets with a gun and missiles. They shoot back, drop flares and turn away from your missiles. Bullets and missiles run out, and you only get new ones by landing, so do not waste them. While you land and stand on the ground the enemies wait. Enemies can never turn faster than your own plane can.
 - **Parts break off:** wings, tail wings and fins that are hit a lot fall off. An enemy without a wing goes down. If you lose one you can still fly, but the plane rolls, sinks and turns badly. Lose both and you fall. A little picture shows how your plane is doing. A new wave or a landing repairs it.
 - **Four levels:** Easy, Normal, Hard and Insane. Harder enemies are more, faster and better, and give more points.
 - **Online:** everyone against everyone, up to eight players. Make a room and share its five-letter code, or join a random lobby.

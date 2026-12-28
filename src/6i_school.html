@@ -1,0 +1,138 @@
+/* ---------- parcels on parachutes ----------
+ Dz is the place where a parcel has to land: p the spot, left how many parcels you carry, done(d) runs when one is down, d metres away. */
+let Dz=null,boxes=[],dzT=0;/* how close to the smoke is close enough: Realistic is harder to steer */
+const dzR=()=>fly=='real'?240:170,M_box=new THREE.MeshStandardMaterial({color:'#b98a52',roughness:.9}),M_tape=new THREE.MeshStandardMaterial({color:'#d8301c',roughness:.7}),M_chute=new THREE.MeshStandardMaterial({color:'#ff7a2a',roughness:.8,side:THREE.DoubleSide}),M_tent=[0xd8602a,0x2f7fe0,0xe8c22f].map(color=>new THREE.MeshStandardMaterial({color,roughness:.85})),M_beam=new THREE.MeshBasicMaterial({color:new THREE.Color(2.4,1.1,.3),transparent:true,opacity:.26,depthWrite:false,side:THREE.DoubleSide});
+const G_box=new THREE.BoxGeometry(1.7,1.5,1.7),G_tape=new THREE.BoxGeometry(1.76,1.56,.34),G_chute=new THREE.SphereGeometry(3.6,20,8,0,6.283,0,1.35).translate(0,3.6,0),G_tent=new THREE.ConeGeometry(4.2,4.6,4),G_beam=new THREE.CylinderGeometry(9,9,900,20,1,true),G_dz=new THREE.TorusGeometry(110,2.2,8,72).rotateX(Math.PI/2);
+const boxMesh=ch=>{const g=new THREE.Group();for(const[a,m]of[[G_box,M_box],[G_tape,M_tape],...(ch?[[G_chute,M_chute]]:[])]){const x=new THREE.Mesh(a,m);x.castShadow=true;g.add(x)}return g};
+/* a parcel falls free for a moment, then the parachute opens */
+function boxFall(b,dt){b.t+=dt;b.v.y-=9.81*dt;b.v.multiplyScalar(Math.exp(-(b.t<.6?.1:.55)*dt));b.p.addScaledVector(b.v,dt)}
+function boxAim(){const b={p:V3().copy(P.pos),v:V3().copy(P.vel),t:0};for(let i=0;i<500;i++){boxFall(b,b.t<.6?.05:.12);if(b.p.y<Math.max(0,groundH(b.p.x,b.p.z)))break}return b.p}
+function zoneEnd(){if(Dz)scene.remove(Dz.g);Dz=null}
+function zoneAt(x,z,left,done){zoneEnd();const y=Math.max(0,groundH(x,z)),g=new THREE.Group(),add=(a,m,X=0,Y=0,Z=0)=>{const q=new THREE.Mesh(a,m);q.position.set(X,Y,Z);g.add(q);return q};g.position.set(x,y,z);add(G_beam,M_beam,0,450,0);let top=0;for(let i=0;i<12;i++)top=Math.max(top,groundH(x+Math.sin(i*.524)*110,z+Math.cos(i*.524)*110)-y);add(G_dz,M_rg,0,top+3,0);M_tent.forEach((m,i)=>{const X=Math.sin(i*2.1)*13,Z=Math.cos(i*2.1)*13;add(G_tent,m,X,groundH(x+X,z+Z)-y+2,Z).castShadow=true});scene.add(g);return Dz={p:V3(x,y,z),g,left,done,beep:0}}
+function dropsEnd(){zoneEnd();for(const b of boxes)scene.remove(b.g);boxes=[]}
+/* the missile key drops a parcel while there is a place to drop it */
+function dropKey(){if(gm=='post'&&Po?.job&&!Po.job.air&&onGround()){if(T-Po.t0>.4)newJob();return true}if(!Dz)return false;if(P.gnd||P.parked||P.auto)return true;if(T<dzT)return true;if(Dz.left<1){feedAdd('That was the last parcel');return true}dzT=T+.7;Dz.left--;const g=boxMesh(1);g.scale.setScalar(1.8);scene.add(g);boxes.push({g,p:V3().copy(P.pos).addScaledVector(V3(0,1,0).applyQuaternion(P.q),-3),v:V3().copy(P.vel),t:0,z:Dz});snd.nz(.4,'bandpass',500,200,.5,0,2);feedAdd('Parcel away');return true}
+function dropStep(dt){for(const b of boxes){if(b.down){b.l-=dt;continue}boxFall(b,dt);const g=groundH(b.p.x,b.p.z);b.g.position.copy(b.p);b.g.children[2].visible=b.t>.6;b.g.rotation.set(Math.sin(b.t*2)*.14,b.t*.4,Math.cos(b.t*1.7)*.14);if(b.p.y<Math.max(0,g)+1.3){b.down=true;b.l=25;b.g.children[2].visible=false;b.g.rotation.set(0,b.t,0);b.p.y=Math.max(0,g)+1.3;b.g.position.copy(b.p);for(let i=0;i<12;i++)puff(b.p,V3(rand(-8,8),rand(1,6),rand(-8,8)),{l:rand(.8,1.8),s0:1,s1:rand(4,8),a:.5,c:g<0?.9:.7,dr:1.5});if(b.z===Dz)Dz.done(Math.hypot(b.p.x-b.z.p.x,b.p.z-b.z.p.z),g<0)}}
+ boxes=boxes.filter(b=>{if(b.down&&b.l<0){scene.remove(b.g);return false}return true});
+ if(Dz){const d=Dz.p.distanceTo(P.pos);if(d<7000&&(Dz.sm=(Dz.sm||0)-dt)<0){Dz.sm=.2;puff(Dz.p,V3(WIND.x*.6+rand(-1,1),rand(7,11),WIND.z*.6+rand(-1,1)),{l:rand(5,8),s0:3,s1:rand(18,30),a:.6,c:[.95,.42,.1],dr:.2})}
+  Dz.at=!P.gnd&&!P.parked&&!P.auto&&d<4500?boxAim():null;const n=Dz.now;Dz.now=!!Dz.at&&Dz.left>0&&P.pos.y-Dz.p.y<=1300&&Math.hypot(Dz.at.x-Dz.p.x,Dz.at.z-Dz.p.z)<dzR()*.75;if(Dz.now&&!n)snd.bp(1420,.25,.12)}}
+function dropHud(X,sm){if(!Dz)return;const g=V3(Dz.p.x,Dz.p.y+25,Dz.p.z);mark3(g,`Drop here ${(Dz.p.distanceTo(P.pos)/1000).toFixed(1)} km`,WARM,1);edgeArrow(g,X,hh/2);if(Dz.at){const p=proj(Dz.at);if(p.f){cx.strokeStyle=Dz.now?'#fff':WARM;cx.lineWidth=2.2;ln(p.x-11,p.y-11,p.x+11,p.y+11,p.x-11,p.y+11,p.x+11,p.y-11);cx.lineWidth=1.6;cx.strokeStyle=INK}}if(Dz.at&&P.pos.y-Dz.p.y>1300)tx('Too high. Fly lower',X,hh*.62,sm?16:20,'center',WARM,1);else if(Dz.now&&!boxes.some(b=>!b.down&&b.z===Dz))tx(touch?'NOW! Missile button':`NOW! Press ${keyOr('mis')}`,X,hh*.62,sm?22:30,'center',WARM,1)}
+
+/* ---------- delivery: bring parcels from airfield to airfield, or drop them where there is none ---------- */
+const GOODS={mail:{n:'Letters',c:'#e8e2d0',pay:20,h:'No hurry. Fly there and land.',ty:'Finally, my letters!'},pizza:{n:'Hot pizza',c:'#d8301c',pay:30,hot:1,h:'Be quick, or it gets cold.',ty:'Yum! Still hot!'},eggs:{n:'Ten eggs',c:'#f4e6c8',pay:35,egg:1,h:'Turn gently. Hard turns crack them.',ty:'Pancakes for everyone!'},piano:{n:'A piano',c:'#17181c',pay:40,big:1,h:'Very heavy. The plane is slow and turns badly.',ty:'Listen to that sound!'},box:{n:'A secret box',c:'#3a2f9c',pay:45,foe:1,h:'Somebody wants to steal it. Watch your back.',ty:'You never saw me.'},camp:{n:'Food for campers',c:'#39a83f',pay:45,drop:2,h:'No airfield there. Fly low and drop it on the orange smoke.',ty:'The campers are happy!'}};
+let Po=null,postN=0;try{postN=+localStorage.fs_post||0}catch{}
+const onGround=()=>P.alive&&!P.auto&&(P.parked||P.gnd&&P.speed<2.5&&onBase(P.pos)&&!P.deck);
+function postEnd(){dropsEnd();Po=null}
+function postStart(){lineUp(ST[0]);Po={job:null,done:0,got:0,t0:-9,wait:0,i:0};newJob('mail');say('Your first delivery',3)}
+/* the next job, from the airfield where you stand */
+function newJob(k){const O=Po,at=nearSt().q,old=O.job?.k||O.last;unload();dropsEnd();if(!k){const L=Object.keys(GOODS).filter(q=>q!=old);k=L[Math.floor(rand(L.length))]}
+ const J={k,g:GOODS[k],t:0,air:false,eggs:10,left:0};if(J.g.drop){J.L=[];let c=at;for(let i=0;i<J.g.drop;i++){const far=q=>J.L.every(o=>Math.hypot(o.x-q.x,o.z-q.z)>1500)&&ST.every(s=>Math.hypot(s.x-q.x,s.z-q.z)>1800),p=spot((x,z)=>flat(x,z,45)&&far({x,z}),c,i?1800:3000,i?4500:6500)||spot((x,z)=>groundH(x,z)>8&&far({x,z}),c,1800,8000);if(p){J.L.push(p);c=p}}if(!J.L.length)return newJob('mail');J.n=J.L.length}
+ else{const L=ST.filter(q=>q!==at);J.to=L[Math.floor(rand(L.length))];J.d=Math.hypot(J.to.x-at.x,J.to.z-at.z);J.max=Math.round((fly=='real'?J.d/150+110:J.d/185+75)/5)*5}
+ O.job=J;O.last=k;O.t0=T;O.wrong=null;snd.bp(700,.08,.08)}
+/* the parcel hangs under the plane, and a piano can be felt */
+function load(J){if(P.cargo===J)return;unload();P.cargo=J;const g=boxMesh();if(J.g.big)g.scale.set(1.5,1,1.9);g.children[1].material=J.mat??=new THREE.MeshStandardMaterial({color:J.g.c,roughness:.7});g.position.set(0,-1.75,.6);P.j.g.add(g);P.box=g;if(J.g.big){P.sp0=P.sp;P.sp={...P.sp,top:P.sp.top*.8,mass:P.sp.mass*1.25,roll:P.sp.roll*.7,acc:(P.sp.acc||1)*.7};P.r0=P.rate.clone();P.rate.multiplyScalar(.62)}}
+function unload(){if(!P?.cargo)return;P.j.g.remove(P.box);P.cargo.mat?.dispose();P.cargo.mat=null;if(P.sp0){P.sp=P.sp0;P.rate.copy(P.r0);P.sp0=null}P.cargo=null}
+function paid(n,txt){const O=Po;O.done++;O.got+=Math.round(n*(P.sp.luck||1));postN++;keep('fs_post',postN);earn(n,'Delivered');say(txt,3.5);snd.bp(880,.12,.12);later(.16,()=>snd.bp(1320,.3,.12));unload();O.job=null;O.wait=3.2;for(const e of foes)if(e.alive&&!e.ground)e.remove();foes=[];tgt=null;lock=0}
+function nextDrop(J){const p=J.L.shift();if(!p){zoneEnd();return paid(Math.round(J.g.pay*(.3+.7*J.left/J.n)),J.left?J.g.ty:'All parcels missed')}zoneAt(p.x,p.z,3,(d,sea)=>{const ok=d<dzR();if(ok){J.left++;feedAdd(d<60?'Bullseye!':'Good drop');snd.bp(1175,.14,.14);nextDrop(J)}else{feedAdd(sea?'It fell in the water':`Missed by ${Math.round(d)} m`);if(Dz.left<1&&!boxes.some(b=>!b.down&&b.z===Dz)){feedAdd('No parcels left for this camp');nextDrop(J)}}})}
+function postStep(dt){const O=Po;if(!O||!P.alive)return;dropStep(dt);const J=O.job,g=onGround();
+ if(!J){if((O.wait-=dt)<0&&g){newJob();if(fly=='real'&&!FT){service();lineUp(nearSt().q)}}return}
+ load(J);if(g){if(!J.air)return;const q=nearSt().q;if(q===J.to){const G_=J.g,late=G_.hot&&J.t>J.max;return paid(Math.round(G_.pay*(late?.5:1)*(G_.egg?Math.max(.1,J.eggs/10):1)),late?'Cold pizza. Half the money':G_.egg&&J.eggs<10?`${J.eggs} of 10 eggs made it`:G_.ty)}if(O.wrong!==q){O.wrong=q;say(J.to?`This is ${q.n}. Fly to ${J.to.n}`:'Drop the parcels first',4)}return}
+ if(!J.air){if(P.parked||P.gnd||P.auto)return;J.air=true;if(J.g.drop)nextDrop(J)}O.wrong=null;if(P.auto?.k!='off')J.t+=dt;
+ if(J.g.hot&&J.t>J.max&&!J.cold){J.cold=true;feedAdd('The pizza is cold')}
+ if(J.g.egg&&!P.auto&&!P.gnd){J.str=P.G>6.5?(J.str||0)+dt:Math.max(0,(J.str||0)-dt*.5);if((P.hp<(J.hp??100)-4||J.str>.8)&&J.eggs>0){J.str=0;J.eggs--;snd.bp(240,.08,.12);feedAdd(`Crack! ${J.eggs} eggs left`)}}J.hp=P.hp;
+ if(J.g.foe&&!J.sent&&J.t>14&&!P.auto){J.sent=true;for(let i=0;i<2;i++)addFoe({k:i?'comet':'swift',name:'Thief',hp:45,skill:.3,x:P.pos.x-P.f.x*4300+i*260,z:P.pos.z-P.f.z*4300+i*200,y:P.pos.y+150});say('Thieves behind you!',3)}}
+function postHud(X,sm){const O=Po,J=O?.job;tx('Delivery',20,34,18,'left','#fff',1);if(!O)return;if(!sm||!J)tx(`Delivered ${O.done}   All time ${postN}`,20,56,13);if(O.got&&!sm)tx(`Earned ${O.got} coins`,20,75,13);
+ if(!J){if(O.wait<0&&!onGround())card(X,sm,'Land to get the next parcel',`Any airfield will do. Press ${useN()} close to one.`);return}
+ let l='';if(J.g.hot){const s=J.max-J.t;l=s>0?`Hot for ${clock(s)}`:'Cold'}if(J.g.egg)l=`${J.eggs} of 10 eggs`;if(J.g.drop&&Dz)l=`Parcels ${Dz.left}`;if(l)tx(l,20,sm?56:94,15,'left',J.cold||J.g.hot&&J.max-J.t<20||J.g.egg&&J.eggs<6?RED:WARM,1);
+ const where=J.to?`${J.g.n} to ${J.to.n}`:J.g.n;if(!J.air)card(X,sm,`${where}${J.to?`, ${(Math.hypot(J.to.x-P.pos.x,J.to.z-P.pos.z)/1000).toFixed(1)} km`:''}`,`${J.g.h}  ${J.g.pay} coins.`+(onGround()&&!FT?`  ${touch?'Missile button':keyOr('mis')}: another parcel`:''));else if(!Dz&&!sm)tx(where,20,113,13);
+ if(J.air&&!FT){dropHud(X,sm);if(J.to&&!P.auto){const p=V3(J.to.x,J.to.y+30,J.to.z);mark3(p,`${J.g.n}: ${J.to.n} ${(P.pos.distanceTo(p)/1000).toFixed(1)} km`,WARM,1);edgeArrow(p,X,hh/2)}}}
+
+/* ---------- the box with what to do now ---------- */
+function lines(s,z,b,w){cx.font=`${b?700:400} ${z}px "B612 Mono",monospace`;const L=[''];for(const q of s.split(' ')){const t=L.at(-1)?L.at(-1)+' '+q:q;if(cx.measureText(t).width>w&&L.at(-1))L.push(q);else L[L.length-1]=t}return L}
+let cardY=0,cardT=-9;
+function card(X,sm,t,h,pr,c='#fff'){const w=Math.min(hw-24,sm?430:640),z=sm?16:21,A=lines(t,z,1,w-32),B=h?lines(h,sm?12:14,0,w-32):[],y=sm?(hh<480?54:226):64,H=14+A.length*(z+5)+B.length*(sm?17:20)+(pr!=null?16:6);cardY=y+H;cardT=T;cx.fillStyle='rgba(6,14,20,.74)';cx.fillRect(X-w/2,y,w,H);let v=y+z+8;for(const l of A){tx(l,X,v,z,'center',c,1);v+=z+5}v-=2;for(const l of B){tx(l,X,v,sm?12:14,'center',INK);v+=sm?17:20}if(pr!=null){cx.fillStyle='rgba(201,255,216,.2)';cx.fillRect(X-w/2+16,y+H-12,w-32,5);cx.fillStyle=WARM;cx.fillRect(X-w/2+16,y+H-12,(w-32)*clamp(pr,0,1),5)}}
+
+/* ---------- flight school ----------
+ A lesson is a list of steps. t: what to do, h: help, on: runs once at the start, ok: true or a number up to 1 when it is done,
+ nt: not on a touch screen, foot: you have to stand beside the plane, back: go one step back when this is true */
+const K_=(id,t)=>touch?t:keyOr(id),turned=S=>{const a=Math.atan2(-P.f.x,-P.f.z),d=S.a==null?0:Math.abs(((a-S.a+9.4248)%6.28318+6.28318)%6.28318-3.14159);S.a=a;return S.sum=(S.sum||0)+d},steerN=()=>touch?'Drag on the left side':pd.use?'Use the left stick':'Move the mouse',bankOf=()=>Math.abs(Math.atan2(V3(1,0,0).applyQuaternion(P.q).y,V3(0,1,0).applyQuaternion(P.q).y)),held_=(S,on,dt,s)=>(S.sum=(S.sum||0)+(on?dt:0))/s,info=(t,h,s=6.5)=>({t,h,ok:S=>S.t/s});
+const pullN=()=>pd.use?(padY=='down'?'Pull the left stick back':'Push the left stick up'):touch?'Drag up':flip=='up'?'Move the mouse up':'Move the mouse down';
+function ringNext(S){const a=Math.atan2(-P.f.x,-P.f.z)+rand(-.3,.3),x=P.pos.x-Math.sin(a)*1500,z=P.pos.z-Math.cos(a)*1500;let h=0;for(let i=0;i<8;i++)h=Math.max(h,groundH(x+Math.sin(i*.785)*200,z+Math.cos(i*.785)*200),groundH(lerp(P.pos.x,x,i/8),lerp(P.pos.z,z,i/8)));S.goal=V3(x,Math.max(h+180,clamp(P.pos.y+rand(-90,90),250,2600)),z);S.d=V3(-Math.sin(a),0,-Math.cos(a));S.side=null;if(!Le.ring){Le.ring=new THREE.Mesh(ringG,M_rg);Le.ring.scale.setScalar(1.35);scene.add(Le.ring)}Le.ring.position.copy(S.goal);Le.ring.quaternion.setFromUnitVectors(V3(0,0,1),S.d)}
+function ringOk(S){tw.subVectors(P.pos,S.goal);const s=tw.dot(S.d),o=S.side??s;S.side=s;if(o<=0&&s>0){if(tw.length()<78){S.n=(S.n||0)+1;snd.bp(1175,.14,.14);feedAdd(`Ring ${S.n} of 3`)}else feedAdd('Missed. Here is a new one');if(S.n<3)ringNext(S)}else if(tw.length()>3200)ringNext(S);return(S.n||0)/3}
+/* a plane that only flies slowly ahead, to practise on */
+function droneAt(d,hp){const e=addFoe({k:'swift',name:'Target',hp,x:P.pos.x+P.f.x*d,z:P.pos.z+P.f.z*d,y:Math.max(P.pos.y,500)});e.drone=1;e.dir=V3(P.f.x,0,P.f.z).normalize();e.q.setFromUnitVectors(V3(0,0,-1),e.dir);e.f.copy(e.dir);e.speed=130;e.vel.copy(e.dir).multiplyScalar(130);return e}
+function droneStep(e,dt){e.dir.applyAxisAngle(Y1,Math.sin(T*.25)*.09*dt);const a=avoid(e,e.dir.clone());e.steer(a,dt);e.thr=.1;e.ab=0;e.move(dt);e.show(dt);if(e.pos.y<Math.max(0,groundH(e.pos.x,e.pos.z))+3)kill(e,'ground')}
+const droneKeep=(S,d,hp)=>{if(S.e&&S.e.alive&&S.e.pos.distanceTo(P.pos)<7000)return;if(S.e?.alive){S.e.remove();foes=foes.filter(f=>f!==S.e)}S.e=droneAt(d,hp)};
+function flareOk(S,dt){const inb=mis.some(m=>m.t===P);if(flN<S.f)S.used=true;S.f=flN;if(P.hp<S.hp-3)S.hit=true;S.hp=P.hp;if(inb){S.cd=1.6;return 0}
+ if(S.shot){S.cd-=dt;if(S.cd>0)return 0;S.shot=false;if(S.used&&!S.hit)return 1;S.msg=S.hit?'It hit you. Drop the flares a bit before it arrives, and turn':'Now try it with flares'}
+ S.cd=(S.cd??0)-dt;if(S.cd<0){P.hp=S.hp=100;flN=S.f=P.nf;S.used=S.hit=false;S.shot=true;S.cd=1.6;const o={q:P.q.clone(),f:P.f.clone(),speed:250,pos:V3().copy(P.pos).addScaledVector(P.f,-2000)};o.pos.y=Math.max(o.pos.y+60,groundH(o.pos.x,o.pos.z)+80);fire(o,P,true)}return 0}
+const LES={
+ fly:{name:'1 Flying',fly:'easy',about:'Your first flight: steer, climb, go fast and fly through rings.',L:[
+  {t:()=>`${steerN()} left and right to steer`,h:()=>'The plane follows. You cannot do anything wrong here.',ok:S=>turned(S)/1.5},
+  {t:()=>`${pullN_()} to climb`,h:()=>'Go 150 metres higher. Your height is the number on the right.',on:S=>S.y=P.pos.y,ok:S=>(P.pos.y-S.y)/150},
+  {t:()=>'Now point the nose down a little',h:()=>'Go 100 metres lower. If it says PULL UP, go up again.',on:S=>S.y=P.pos.y,ok:S=>(S.y-P.pos.y)/100},
+  {t:()=>`Hold ${keyOr('fast')} to go faster`,h:()=>'Your speed is the number on the left.',nt:1,on:()=>P.thr=Math.min(P.thr,.5),ok:()=>(P.thr-.5)/.49},
+  {t:()=>`Hold ${keyOr('slow')} to slow down`,h:()=>'A slow plane turns in a smaller circle.',nt:1,ok:()=>(1-P.thr)/.75},
+  {t:()=>`Hold ${K_('boost','Boost')} for the afterburner`,h:()=>'Very fast! It runs empty, then it fills up again by itself.',on:()=>P.bf=1,ok:(S,dt)=>held_(S,P.ab>.5,dt,1.6)},
+  {t:()=>`Hold ${keyOr('rl')} or ${keyOr('rr')} to roll`,h:()=>'Good for tricks. Let go and the plane straightens up.',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyA||inp.k.KeyD,dt,1.2)},
+  {t:()=>'Fly through three rings',h:()=>'Follow the orange arrow if you cannot see the ring.',on:ringNext,ok:ringOk}]},
+ fight:{name:'2 Fighting',fly:'easy',about:'Gun, missiles and flares. The targets do not shoot back until the end.',L:[
+  {t:()=>`Hold ${K_('gun','Gun')} to shoot`,h:()=>'Short bursts are best. The gun gets hot, and the bullets run out.',on:S=>S.a0=ammoN,ok:S=>(S.a0-ammoN)/40},
+  {t:()=>'Shoot down the target with the gun',h:()=>'Get close, then put the small yellow circle in the middle of your cross.',on:S=>S.k=kills,ok:S=>{if(kills>S.k)return 1;droneKeep(S,1300,30);return 0}},
+  {t:()=>`Point at the target. When it says LOCK, press ${K_('mis','Missile')}`,h:()=>'The missile finds the way by itself.',on:S=>{S.k=kills;S.m=mslN},ok:S=>{if(kills>S.k&&(S.f||mslN<S.m))return 1;if(mslN<S.m)S.f=1;if(kills>S.k)S.k=kills;S.m=mslN;droneKeep(S,2600,95);return 0}},
+  {t:S=>`A missile is after you! Press ${K_('flare','Flares')} and turn`,h:S=>S.msg||'Flares are hot, so the missile follows them. Wait until it is close.',on:S=>{S.f=flN;S.hp=P.hp;S.cd=2.5},ok:flareOk},
+  {t:()=>'A real enemy. Shoot it down!',h:()=>'It turns and shoots back. It can never turn faster than you.',on:S=>S.k=kills,ok:S=>{if(kills>S.k)return 1;if(!S.e?.alive){S.e=addFoe({k:'comet',hp:50,skill:.12,x:P.pos.x+P.f.x*4200,z:P.pos.z+P.f.z*4200,y:P.pos.y});S.e.mt=1e9}return 0}},
+  info(()=>'Planes can lose their wings',()=>'The small picture of your plane shows what is broken. Landing repairs it and gives you new bullets and missiles.')]},
+ land:{name:'3 Airfield',fly:'easy',about:'Land, get out, change your plane and take off again.',L:[
+  {t:()=>`Press ${useN()} to land`,h:()=>'It works when you are close to an airfield.',ok:()=>!!(P.auto?.k=='in'||P.parked)},
+  {t:()=>'Sit back. The plane lands by itself',h:()=>'There are four airfields on every map.',back:()=>!P.auto&&!P.parked,ok:()=>!P.auto&&P.parked},
+  {t:()=>`Press ${useN()} to get out`,h:()=>'Your plane is repaired, filled up and reloaded now.',ok:()=>!!FT},
+  {t:()=>touch?'Drag on the left side to walk':pd.use?'Walk with the left stick':`Walk with ${['fast','rl','slow','rr'].map(k=>keyName(kb[k][0])).join(' ')}`,h:()=>touch?'':'Look around with the mouse. Hold Shift to run.',foot:1,ok:(S,dt)=>held_(S,FT&&FT.v>2,dt,2.2)},
+  {t:()=>touch?'Press Jump':pd.use?`Press ${keyOr('gun')} to jump`:'Press Space to jump',h:()=>'',foot:1,ok:()=>!!FT?.air},
+  {t:()=>`Go to your plane and press ${useN()}`,h:()=>'Try new parts, colours or a whole other plane. Every part changes how it flies. Press Done when you are finished.',foot:1,on:S=>S.P=P,ok:S=>S.P!==P},
+  {t:()=>`Press ${footN()} by the plane to get in`,h:()=>'',ok:()=>!FT},
+  {t:()=>`Hold ${goN()} to take off`,h:()=>'You steer again when the plane is in the air.',ok:()=>!P.parked&&!P.auto&&!FT},
+  info(()=>'In a fight, land when you run out of bullets',()=>'The enemies wait while you are on the ground.')]},
+ real:{name:'4 Realistic',fly:'real',about:'Realistic flying: take off, lean into turns and land.',L:[
+  {t:()=>`Hold ${goN()} for full power`,h:()=>'The engine needs a few seconds. Wait until you are faster than 240 km/h.',ok:()=>P.speed/67},
+  {t:()=>`${pullN()} a little to lift the nose`,h:()=>'Gently. Small moves are enough in Realistic.',ok:()=>P.gnd?0:P.agl/45},
+  {t:()=>`Press ${K_('gear','Gear')} to pull in the wheels`,h:()=>'They slow you down.',ok:()=>P.gt<.5},
+  {t:()=>`Press ${keyOr('flap')} until the flaps are up`,h:()=>'Flaps help at low speed, but they brake at high speed.',nt:1,on:()=>{if(touch)P.ft=0},ok:()=>P.ft<.1},
+  {t:()=>'Climb to 500 metres above the ground',h:()=>'Not too steep, or you lose speed.',ok:()=>P.agl/500},
+  {t:()=>pd.use?'Push the left stick sideways to lean':touch?'Drag sideways to lean':'Move the mouse sideways to lean',h:()=>'Leaning alone does not turn the plane.',ok:()=>bankOf()/.9},
+  {t:()=>`Keep leaning and ${pullN().toLowerCase()} to turn`,h:()=>'First lean, then pull. This is how real planes turn. Do not pull so hard that it says STALL.',ok:S=>{const b=bankOf(),o=S.sum||0;turned(S);if(b<.35)S.sum=o;return S.sum/1.2}},
+  {t:()=>'Fly straight and level',h:()=>'Lean the other way until the wings are flat, and hold it.',ok:(S,dt)=>held_(S,bankOf()<.22&&Math.abs(P.vel.y)<25,dt,2)},
+  {t:()=>`Hold ${keyOr('rl')} or ${keyOr('rr')} for the rudder`,h:()=>'It pushes the nose a little sideways. Good for aiming and landing.',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyA||inp.k.KeyD,dt,.8)},
+  {t:()=>`Hold ${K_('slow','Slow')} to slow down below 540 km/h`,h:()=>'With the engine all the way down it also opens the air brake. Slower planes make tighter turns.',ok:S=>{S.v??=Math.max(P.speed,170);return(S.v-P.speed)/(S.v-150)}},
+  info(()=>'If it says STALL, the wings have lost their grip',()=>`Stop pulling, point the nose down and hold ${goN()} for more speed.`,7.5),
+  {t:()=>P.auto?'Sit back. The plane lands by itself':P.gnd?`Hold ${K_('slow','Slow')} to brake`:`Fly to the airfield and press ${useN()} to land`,h:()=>P.auto||P.gnd?'':`Or do it yourself: slow down, wheels down (${K_('gear','Gear')})${touch?'':`, flaps down (${keyOr('flap')})`}, and fly through the pink circle.`,ok:()=>P.gnd&&!P.auto&&P.speed<3}]},
+ more:{name:'5 More',fly:'easy',about:'Cockpit, looking around, smoke, dropping parcels, animals, and what else there is to do.',L:[
+  {t:()=>`Press ${keyOr('cam')} to sit in the cockpit`,h:()=>'The screens in there work.',nt:1,ok:()=>inp.cam==1},
+  {t:()=>`Press ${keyOr('cam')} again to go outside`,h:()=>'',nt:1,ok:()=>inp.cam==0},
+  {t:()=>`Hold ${keyOr('back')} to look behind you`,h:()=>'',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyX,dt,1)},
+  {t:()=>`Hold ${keyOr('free')} and move the mouse to look around`,h:()=>'',nt:1,if:()=>!pd.use,ok:(S,dt)=>held_(S,inp.k.KeyQ,dt,1.2)},
+  {t:()=>`Press ${keyOr('smoke')} to turn the smoke on or off`,h:()=>'You choose the colour under Customize, Effects.',nt:1,if:()=>!!P.j.sm,on:S=>S.s=smkOn,ok:S=>S.s!=smkOn},
+  {t:()=>`Drop a parcel on the camp with ${K_('mis','the Missile button')}`,h:()=>'Follow the arrow to the orange smoke. Fly low, and press when it says NOW.',on:S=>{const w=V3().copy(P.pos).addScaledVector(P.f,3600),p=spot((x,z)=>flat(x,z,45),w,0,2600)||spot((x,z)=>groundH(x,z)>8,w,0,5000)||{x:RW.x,z:RW.z};zoneAt(p.x,p.z,99,d=>{if(d<dzR()){S.hit=1;feedAdd(d<60?'Bullseye!':'Good drop')}else feedAdd(`Missed by ${Math.round(d)} m. Try again`)})},ok:S=>S.hit?1:0,off:zoneEnd},
+  {t:S=>`Find the ${S.n||'animals'}`,h:()=>'Follow the arrow and fly low and close. You can collect all the kinds on every map.',on:S=>{const h=[...HERDS].filter(h=>h.kin.land&&!h.field).sort((a,b)=>Math.hypot(a.x-P.pos.x,a.z-P.pos.z)-Math.hypot(b.x-P.pos.x,b.z-P.pos.z))[0];if(!h)return;h.shown=false;S.h_=h;S.n=h.kin.s.name.toLowerCase();S.t0=T;S.goal=V3()},ok:S=>{const h=S.h_;if(!h)return 1;S.goal.set(h.x,Math.max(0,groundH(h.x,h.z))+6,h.z);const a=h.L?.[0];if(a&&Math.hypot(h.x-P.pos.x,h.z-P.pos.z)<800){zTag={a,k:h.kin.k,t:T};h.shown=true;spotAnimal(h.kin.k)}return h.shown||zTag&&zTag.t>S.t0?1:0}},
+  info(()=>'The round map shows what is near',()=>'You are in the middle. Orange dots are enemies, green dots are animals, orange lines are airfields.'),
+  info(()=>'Missions and Delivery give you coins',()=>'Shoot down bombers, sink ships, land on a carrier, or bring hot pizza to another airfield. Coins buy hats and animal friends.'),
+  info(()=>'Play with friends in Online',()=>'Make a room and give your friends the code. That was everything. Have fun!')]}};
+const pullN_=()=>touch?'Drag up':pd.use?(padY=='down'?'Pull the left stick back':'Push the left stick up'):'Move the mouse up';
+let Le=null,le='fly',leAt=0,flyWas=null,leDone={};try{if(LES[localStorage.fs_le])le=localStorage.fs_le;leDone=JSON.parse(localStorage.fs_ledone||'{}')||{}}catch{}
+const WELL=['Well done!','Great!','Perfect!','Nice!','You got it!'];
+function learnEnd(){if(Le?.ring)scene.remove(Le.ring);Le=null}
+function learnStart(){const at=leAt;leAt=0;Le={id:le,i:0,L:LES[le].L.filter(q=>!(q.nt&&touch)&&(!q.if||q.if())),wait:0};
+ if(le=='land'&&at>1)parkAt(ST[0]);else if(le=='real'&&at<2)(toRunway(),P.tip=4);else facing(RW,le=='land'?4600:5200);learnGo(Math.min(at,Le.L.length-1))}
+function learnGo(i){const L=Le;L.st?.off?.();if(L.ring){scene.remove(L.ring);L.ring=null}L.i=i;L.wait=0;L.S={t:0};L.st=L.L[i];if(!L.st)return learnDone();L.st.on?.(L.S)}
+function learnDone(){Le.over=true;const f=!leDone[le];leDone[le]=1;keep('fs_ledone',JSON.stringify(leDone));if(f)earn(50);Le.first=f;snd.quiet();P.why='Lesson complete';P.won=true;viewCam(0);P.ab=0;slow=1;slowT=0;mis.forEach(endMis);mis=[];foes.forEach(e=>e.remove());foes=[];gameOver()}
+/* after a crash you go on with the same step */
+function learnRetry(){leAt=Le?.i||0;start();say('Oops! Try that again',2.5)}
+function learnStep(dt){const L=Le;if(!L||L.over||!P.alive)return;dropStep(dt);P.hp=Math.max(P.hp,70);if(P.lost)fixParts(P);P.fuel=Math.max(P.fuel,.5);if(ammoN<60||mslN<1&&!mis.some(m=>!m.foe))rearm();
+ if(L.wait>0){if((L.wait-=dt)<=0)learnGo(L.i+1);return}const S=L.S,q=L.st;S.t+=dt;if(q.back?.()){learnGo(L.i-1);return}if(q.foot&&!FT){L.p=0;return}const r=q.ok(S,dt);L.p=Math.max(0,+r||0);if(L.p>=1){L.wait=1.3;L.p=1;L.well=WELL[L.i%WELL.length];snd.bp(880,.1,.1);later(.12,()=>snd.bp(1320,.2,.1))}}
+function learnHud(X,sm){const L=Le;if(!L||L.over)return;const q=L.st;if(!sm&&!FT){tx('Flight school',20,34,18,'left','#fff',1);tx(LES[L.id].name.slice(2),20,56,13)}if(!sm||FT)tx(`Step ${L.i+1} of ${L.L.length}`,20,FT?80:75,13);else tx(`${LES[L.id].name.slice(2)} ${L.i+1}/${L.L.length}`,20,56,15,'left','#fff',1);
+ if(L.wait>0)card(X,sm,L.well,'',1,WARM);else if(q.foot&&!FT)card(X,sm,`Press ${useN()} ${P.parked&&!P.auto?'to get out':'to land again'}`,'');else card(X,sm,q.t(L.S),L.S.t>60?`Too hard? ${touch?'Press Pause':pd.use?`Press ${btn(9)}`:'Press Esc'} and choose Skip this step.`:q.h(L.S),L.p||0);
+ if(FT)return;dropHud(X,sm);const g=L.wait>0?null:L.S.goal;if(g){mark3(g,(g.distanceTo(P.pos)/1000).toFixed(1)+' km',WARM);edgeArrow(g,X,hh/2)}}
+/* the big messages move down when the box is there */
+const cardLow=(y,d)=>T-cardT<.15?Math.max(y,cardY+d):y;
+/* where to look with the look key */
+const goalNow=()=>Dz?Dz.p:gm=='learn'&&Le?.S?.goal||(gm=='post'&&Po?.job?.to?V3(Po.job.to.x,Po.job.to.y,Po.job.to.z):null);

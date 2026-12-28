@@ -94,11 +94,11 @@ let FT=null,FTp=V3();
 const landMax=()=>gm=='dog'||gm=='mis'?20000:8000;
 /* the T key, in the plane */
 function useKey(){if(mode!='play'||!P.alive)return;if(FT)return footUse();if(P.auto){if(P.auto.k=='in'){P.auto=null;P.gt=P.ft=0;P.thr=.6;P.vel.copy(P.f).multiplyScalar(P.speed);feedAdd('You have control')}return}
- if(P.deck||P.cat)return say('You can get out at an airfield',2);if(!canLand())return say('Finish the mission first',2);
+ if(P.deck||P.cat)return say('You can get out at an airfield',2);if(!canLand())return say(`Finish the ${gm=='learn'?'lesson':'mission'} first`,2);
  if(P.gnd)return P.speed<2.5?getOut():say('Stop first',1.5);const n=nearSt();if(n.d>landMax())return say(`${n.q.n} is ${(n.d/1000).toFixed(0)} km away. Fly closer to land`,3);autoLand(n.q)}
 function getOut(at,yaw){const q=nearSt().q,D=paintOf(plane);snd.quiet();inp.k={};inp.gun=false;tgt=null;lock=0;P.thr=0;P.ab=0;viewCam(0);if(!P.parked&&fly=='real'){P.vel.set(0,0,0);P.speed=0}
  const p=at||V3(6.5,0,-9).applyQuaternion(P.q).add(P.pos);yaw??=Math.atan2(p.x-P.pos.x,p.z-P.pos.z);p.y=groundH(p.x,p.z);FT={q,p,yaw,cy:yaw,cp:-.16,v:0,vy:0,air:false,man:makeMan(D),bud:null,t:0};footTouch(true);const b=kitOf(D).p.bud;if(b){FT.bud=makeBud(b);FT.bud.p.set(p.x+1.5,p.y,p.z+1)}
- footCam(9);if(!footHello){footHello=true;say(touch?'Drag on the left to walk':pd.use?'Walk with the left stick':`Walk with ${['fast','rl','slow','rr'].map(k=>keyName(kb[k][0])).join(' ')}`,4)}}
+ footCam(9);if(!footHello&&gm!='learn'){footHello=true;say(touch?'Drag on the left to walk':pd.use?'Walk with the left stick':`Walk with ${['fast','rl','slow','rr'].map(k=>keyName(kb[k][0])).join(' ')}`,4)}}
 let footHello=false,shAt=-1e9;
 /* what to press, in words */
 const useN=()=>touch?(FT?'Change':'Land'):keyOr('use'),footN=()=>touch?'Get in':keyOr('mis'),goN=()=>touch?'Boost':keyOr('fast');
@@ -159,10 +159,10 @@ function edgeArrow(p,X,Y,c=WARM){const q=proj(p);if(q.f&&q.x>30&&q.y>30&&q.x<hw-
 const pill=(t,x,y,z=17)=>{cx.font=`700 ${z}px "B612 Mono",monospace`;const w=cx.measureText(t).width+28;cx.fillStyle='rgba(6,14,20,.72)';cx.fillRect(x-w/2,y-z-7,w,z+20);tx(t,x,y,z,'center','#fff',1)};
 const names=()=>{for(const[id,w]of WALK){const p=NET.P.get(id);if(p&&w.p.distanceTo(camera.position)<220)mark3(tv.set(w.p.x,w.p.y+2.5,w.p.z).clone(),p.n,'#fff')}};
 /* few bullets or no missiles: time to land */
-const lowAmmo=()=>ammoN<ammoMax()*.2||mslN<1,canLand=()=>gm!='mis'||/radar|ships|base/.test(mi);
+const lowAmmo=()=>ammoN<ammoMax()*.2||mslN<1,canLand=()=>gm=='learn'?/land|real/.test(le):gm!='mis'||/radar|ships|base/.test(mi);
 function flyHud(X,Y,sm){lbl=sm?[]:[-1,1].flatMap(s=>[0,20,40,60].map(o=>({x:hw/2+s*360,y:hh/2+o-8,w:62})));names();if(!canLand())return;const n=nearSt(),fight=gm=='mis'||gm=='dog'&&foes.some(e=>e.alive),low=lowAmmo();if(gm!='mis')tx(coins+' coins',sm?20:hw-20,sm?hh-14:34,15,sm?'left':'right',WARM,1);
- if(!P.gnd&&!P.parked&&(!fight||low))for(const q of ST){if(q.main&&fly=='real'&&!fight||fight&&q!==n.q)continue;const p=V3(q.x,q.y+25,q.z),d=P.pos.distanceTo(p);if(d>1400&&d<26000)mark3(p,`${q.n} ${(d/1000).toFixed(1)} km`,low?WARM:INK,1)}
- if(P.auto){if(P.auto.k=='in')pill(`Landing at ${P.auto.q.n}.  ${useN()}: stop landing`,X,hh*.84)}else if(slowNow()&&!P.deck&&!P.cat)pill(`${useN()}: get out and change your plane     Hold ${goN()}: take off`,X,hh*.84,sm?11:17);else if(!P.gnd&&(!fight||low)&&n.d<landMax())pill((touch?'Land':`${useN()}: land`)+` at ${n.q.n}`+(low?' and reload':''),X,sm?hh*.86:hh*.88,15)}
+ if(!P.gnd&&!P.parked&&(!fight||low))for(const q of ST){if(q.main&&fly=='real'&&!fight||fight&&q!==n.q)continue;const p=V3(q.x,q.y+25,q.z),d=P.pos.distanceTo(p);if(d>1400&&d<26000&&!(gm=='post'&&Po?.job?.to===q))mark3(p,`${q.n} ${(d/1000).toFixed(1)} km`,low?WARM:INK,1)}
+ if(P.auto){if(P.auto.k=='in')pill(`Landing at ${P.auto.q.n}.  ${useN()}: stop landing`,X,hh*.84)}else if(slowNow()&&!P.deck&&!P.cat)pill(`${useN()}: get out and change your plane     Hold ${goN()}: take off`,X,hh*.84,sm?11:17);else if(!P.gnd&&(!fight||low)&&n.d<landMax()&&gm!='learn'&&!(gm=='post'&&Po?.job&&Po.job.to!==n.q))pill((touch?'Land':`${useN()}: land`)+` at ${n.q.n}`+(low?' and reload':''),X,sm?hh*.86:hh*.88,15)}
 function footHud(X,Y,sm){const F=FT;lbl=[];names();tx(F.q.n,20,34,18,'left','#fff',1);tx(coins+' coins',20,58,15,'left',WARM,1);if(NET.on)tx(roomN(),hw-20,34,15,'right','#fff',1);
  const d=flat2(P.pos,F.p);if(d>12)mark3(V3(P.pos.x,P.pos.y+5,P.pos.z),'Your plane  '+Math.round(d)+' m');
  if(atPlane()&&!touch){const a=`${useN()}: change your plane`,b=`${footN()}: get in`;if(sm){pill(a,X,hh*.66);pill(b,X,hh*.66+44)}else pill(a+'     '+b,X,hh*.80)}
