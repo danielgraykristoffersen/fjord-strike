@@ -4,6 +4,10 @@ A 3D jet game with real flight physics. Sixteen planes you can paint, bend and b
 
 This is a bigger version of [Fjord Strike by andreasgraykristoffersen](https://github.com/andreasgraykristoffersen/fjord-strike), who made the original game.
 
+## [▶ Play now in your browser](https://danielgraykristoffersen.github.io/fjord-strike/)
+
+Nothing to download. Use Chrome or Edge on a computer with a good graphics card. It needs an internet connection and takes a little while to start.
+
 ![Lined up on runway 36](pictures/takeoff.jpg)
 
 ## Play
@@ -27,7 +31,7 @@ sudo chmod 4755 chrome-sandbox
 
 The Linux version is new. [An automatic test](https://github.com/andreasgraykristoffersen/fjord-strike/actions/workflows/linux.yml) starts it and flies on Ubuntu 22.04 and 24.04, but without a real graphics card. Please open an issue if it does not start for you.
 
-**Browser:** open `index.html` in Chrome or Edge. This needs an internet connection.
+**Browser:** [play here](https://danielgraykristoffersen.github.io/fjord-strike/), or download the code and open `index.html` in Chrome or Edge. This needs an internet connection.
 
 ![A rainbow Talon with a drill nose in the customizer](pictures/paint.jpg)
 
