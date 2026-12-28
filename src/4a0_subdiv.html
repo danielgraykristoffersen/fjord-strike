@@ -1,0 +1,26 @@
+/* ---------- subdivision surfaces ----------
+ Loop's method: every triangle becomes four, and every corner moves to a weighted average of its neighbours, so a rough
+ shape turns into a smooth one. Edges sharper than the crease angle, and open edges, stay sharp. Colours, texture
+ places and joints are carried along. */
+function subdiv(g,times=1,crease=38){for(let i=0;i<times;i++)g=subdiv1(g,Math.cos(crease*Math.PI/180));return g}
+function subdiv1(g,cs){const A=g.attributes,p=A.position,n=p.count,ix=g.index?g.index.array:Uint32Array.from({length:n},(_,i)=>i),nf=ix.length/3|0;
+ // corners at the same place count as one
+ const W=new Uint32Array(n),M=new Map();let nw=0;const X=[];for(let i=0;i<n;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=Math.round(x*8192)+','+Math.round(y*8192)+','+Math.round(z*8192);let q=M.get(k);if(q==null){q=nw++;M.set(k,q);X.push(x,y,z)}W[i]=q}
+ const F=new Float32Array(nf*3),ok=new Uint8Array(nf),E=new Map();
+ for(let f=0;f<nf;f++){const a=W[ix[f*3]],b=W[ix[f*3+1]],c=W[ix[f*3+2]];if(a==b||b==c||a==c)continue;const ux=X[b*3]-X[a*3],uy=X[b*3+1]-X[a*3+1],uz=X[b*3+2]-X[a*3+2],vx=X[c*3]-X[a*3],vy=X[c*3+1]-X[a*3+1],vz=X[c*3+2]-X[a*3+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z);if(l<1e-12)continue;F[f*3]=x/l;F[f*3+1]=y/l;F[f*3+2]=z/l;ok[f]=1;
+  for(const[s,t,o]of[[a,b,c],[b,c,a],[c,a,b]]){const k=s<t?s*nw+t:t*nw+s;let e=E.get(k);if(!e)E.set(k,e={a:Math.min(s,t),b:Math.max(s,t),o:[],f:[]});e.o.push(o);e.f.push(f)}}
+ // new places for the corners
+ const S=new Float64Array(nw*3),N=new Uint16Array(nw),C=new Float64Array(nw*3),K=new Uint8Array(nw);
+ for(const e of E.values()){const[f,h]=e.f;e.s=e.f.length!=2||F[f*3]*F[h*3]+F[f*3+1]*F[h*3+1]+F[f*3+2]*F[h*3+2]<cs;for(const[s,t]of[[e.a,e.b],[e.b,e.a]]){N[s]++;for(let i=0;i<3;i++)S[s*3+i]+=X[t*3+i];if(e.s){K[s]=Math.min(9,K[s]+1);for(let i=0;i<3;i++)C[s*3+i]+=X[t*3+i]}}}
+ const Y=new Float64Array(nw*3);for(let v=0;v<nw;v++)for(let i=0;i<3;i++){const x=X[v*3+i],k=N[v];if(K[v]>2||K[v]==1||k<3)Y[v*3+i]=x;else if(K[v]==2)Y[v*3+i]=x*.75+C[v*3+i]*.125;else{const b=k==3?.1875:.375/k;Y[v*3+i]=x*(1-k*b)+S[v*3+i]*b}}
+ for(const e of E.values())e.p=[0,1,2].map(i=>{const m=X[e.a*3+i]+X[e.b*3+i];return e.s?m*.5:m*.375+(X[e.o[0]*3+i]+X[e.o[1]*3+i])*.125});
+ // the four new triangles
+ const P=[],from=[],mid=new Map(),I=[];for(let i=0;i<n;i++){const w=W[i];P.push(Y[w*3],Y[w*3+1],Y[w*3+2]);from.push(i,i)}
+ const at=(a,b)=>{const k=a<b?a*n+b:b*n+a;let q=mid.get(k);if(q==null){q=P.length/3;mid.set(k,q);const s=W[a],t=W[b],e=E.get(s<t?s*nw+t:t*nw+s);P.push(...e.p);from.push(a,b)}return q};
+ for(let f=0;f<nf;f++){if(!ok[f])continue;const a=ix[f*3],b=ix[f*3+1],c=ix[f*3+2],x=at(a,b),y=at(b,c),z=at(c,a);I.push(a,x,z,x,b,y,z,y,c,x,y,z)}
+ const o=g.isInstancedBufferGeometry?new THREE.InstancedBufferGeometry():new THREE.BufferGeometry(),m=P.length/3;o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setIndex(I);
+ for(const k in A){if(k=='position'||k=='normal')continue;const a=A[k],s=a.itemSize,q=new Float32Array(m*s);for(let i=0;i<m;i++)for(let j=0;j<s;j++)q[i*s+j]=(a.array[from[i*2]*s+j]+a.array[from[i*2+1]*s+j])/2;o.setAttribute(k,new THREE.BufferAttribute(q,s))}
+ // smooth normals, but not across a crease
+ o.computeVertexNormals();const nn=o.attributes.normal,G=new Map();for(let i=0;i<m;i++){const k=Math.round(P[i*3]*8192)+','+Math.round(P[i*3+1]*8192)+','+Math.round(P[i*3+2]*8192);const l=G.get(k);l?l.push(i):G.set(k,[i])}const R_=new Float32Array(nn.array);for(const l of G.values())if(l.length>1)for(const i of l){let x=0,y=0,z=0;for(const j of l){const a=R_[j*3],b=R_[j*3+1],c=R_[j*3+2];if(a*R_[i*3]+b*R_[i*3+1]+c*R_[i*3+2]>=cs){x+=a;y+=b;z+=c}}const d=Math.hypot(x,y,z);if(d>1e-6)nn.setXYZ(i,x/d,y/d,z/d)}
+ return o}
+const finer=(g,c,t=1)=>HP>1?subdiv(g,t,c):g;

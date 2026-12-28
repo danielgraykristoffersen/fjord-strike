@@ -1,0 +1,43 @@
+
+/* ---------- the sea as the game feels it: the same Gerstner waves the graphics card draws ---------- */
+const WV=WAVES.filter(w=>w[3]>.09).map(([a,b,L,A])=>{const l=Math.hypot(a,b),w=6.28318/L;return[a/l,b/l,w,A,Math.sqrt(9.8*w)]});
+const seaAm=(x,z)=>{const d=smooth(1,26,-groundH(x,z));return d<=0?0:d*(.6+.9*zNoise(x+U.uT.value*3.12,z+U.uT.value*3.12,5200))};
+/* height of the water over one spot. Waves also push the water sideways, so look for the bit of water that ended up here */
+function seaAt(x,z,am=seaAm(x,z)){if(am<=0)return 0;const t=U.uT.value;let qx=x,qz=z,y=0;for(let i=0;i<4;i++){let ox=0,oz=0;y=0;for(const[a,b,w,A,s]of WV){const f=(a*qx+b*qz)*w-t*s,k=A*Math.sin(f);ox-=a*k;oz-=b*k;y+=A*Math.cos(f)}if(i<3){qx=x-ox*am*WQ;qz=z-oz*am*WQ}}return y*am}
+
+/* ---------- light with a real range: explosions light up what is around them, and the eye gets used to bright and dark ---------- */
+const LITS=[];Object.assign(R,{uFl:{value:Array.from({length:4},()=>new THREE.Vector4())},uFlc:{value:Array.from({length:4},V3)},uFln:{value:0}});
+function lightUp(p,c,r,life){if(camera.position.distanceTo(p)>6000)return;LITS.unshift({p:p.clone(),c,r,l:life,L:life});LITS.length=Math.min(LITS.length,4)}
+function lightStep(dt){for(const f of LITS)f.l-=dt;for(let i=LITS.length;i--;)if(LITS[i].l<=0)LITS.splice(i,1);R.uFln.value=LITS.length;LITS.forEach((f,i)=>{const k=(f.l/f.L)**2*(.85+.15*Math.sin(U.uT.value*47+i));R.uFl.value[i].set(f.p.x,f.p.y,f.p.z,f.r);R.uFlc.value[i].set(f.c[0]*k,f.c[1]*k,f.c[2]*k)})}
+const EYEU={tC:{value:null},tP:{value:null},uK:{value:1},uFr:{value:0}},eyeRT=[0,1].map(()=>new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false}));
+const eyeMat=fsm(EYEU,`varying vec2 vU;uniform sampler2D tC,tP;uniform float uK,uFr;void main(){float s=0.,w=0.;vec2 j=fract(vec2(uFr*.618034,uFr*.754878));for(int y=0;y<7;y++)for(int x=0;x<11;x++){vec2 u=(vec2(x,y)+j)/vec2(11.,7.);vec2 q=u-.5;float k=1.2-dot(q,q)*2.;s+=log(clamp(dot(textureLod(tC,u,0.).rgb,vec3(.25,.65,.1)),.004,12.))*k;w+=k;}s/=w;float p=texture2D(tP,vec2(.5)).r;gl_FragColor=vec4(mix(p,s,uK),0.,0.,1.);}`);
+let eyeT=0,eyeOn=false;function eyeStep(){const t=performance.now(),dt=Math.min(.1,(t-eyeT)/1000);eyeT=t;EYEU.tC.value=rt2.texture;EYEU.tP.value=eyeRT[0].texture;EYEU.uFr.value=(EYEU.uFr.value+1)%512;EYEU.uK.value=eyeOn?1-Math.exp(-dt*1.3):1;eyeOn=true;pass(eyeMat,eyeRT[1]);eyeRT.reverse();F.tL.value=eyeRT[0].texture}
+
+/* ---------- drops and sparks: thousands of particles that the graphics card moves by itself ----------
+ Only the place, speed and time of birth are sent. Gravity, air drag and fading are worked out in the shader */
+const DRN=weak?900:({low:1800,med:5000,high:10000,ultra:18000})[qual]||5000,drP=new Float32Array(DRN*4),drV=new Float32Array(DRN*4),drK=new Float32Array(DRN*4);let drI=0,drNew=0,drEnd=0;
+const drG=new THREE.InstancedBufferGeometry();drG.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));drG.setIndex([0,1,2,0,2,3]);drG.instanceCount=DRN;const drA=[['aB',drP],['aV',drV],['aK',drK]].map(([k,a])=>{const b=new THREE.InstancedBufferAttribute(a,4);b.setUsage(THREE.DynamicDrawUsage);drG.setAttribute(k,b);return b});
+const drops=new THREE.Mesh(drG,mat({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendEquation:THREE.AddEquation,vertexShader:COMMON+`float sunAt_(vec3 p){vec2 u=wuv(p.xz);float o=step(.5,max(abs(u.x-.5),abs(u.y-.5)));return cloudShade(p)*mix(textureLod(uS,u,2.).r,1.,max(o,smoothstep(60.,260.,p.y-max(0.,textureLod(uHf,u,0.).r))));}attribute vec4 aB,aV,aK;varying vec2 vQ;varying vec4 vC;
+ void main(){float t=uT-aB.w;if(t<0.||t>=aV.w||aK.x<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}float k=aK.z,e=exp(-k*t),gr=aK.y>.5?9.:14.;vec3 p=aB.xyz+aV.xyz*(1.-e)/k;p.y-=gr/k*(t-(1.-e)/k);vec3 v=aV.xyz*e;v.y-=gr/k*(1.-e);vec3 c=p-cameraPosition;float d=length(c),sp=length(v),w=max(aK.x,d*.0007),L=w+sp*(aK.y>.5?.022:.012);vec3 dir=v/max(sp,.001),s=normalize(cross(dir,c)+1e-5);vec3 q=p+s*position.x*w+dir*position.y*L;vQ=position.xy;float u=t/aV.w,a=min(1.,aK.x/w)*(1.-u*u);
+  if(aK.y>.5){float h=1.-u;vC=vec4(vec3(15.,5.*h+.6,1.6*h*h)*h*(.7+.3*sin(t*40.+aK.w*50.)),0.)*a;}else{a*=.62*smoothstep(-1.5,.3,p.y)*smoothstep(1.,5.,d);vC=vec4((uSunCol*.26*sunAt_(p)+uAmb*.85)*a,a);}gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);}`,
+ fragmentShader:`varying vec2 vQ;varying vec4 vC;void main(){float r=dot(vQ,vQ);if(r>1.)discard;gl_FragColor=vC*(1.-r)*(1.-r);}`}));drops.frustumCulled=false;drops.layers.set(1);drops.renderOrder=6;scene.add(drops);
+/* s size, l life, k drag, hot: a glowing spark instead of water */
+function drop(p,x,y,z,s,l,k=.5,hot=0){const i=drI*4;drP[i]=p.x;drP[i+1]=p.y;drP[i+2]=p.z;drP[i+3]=U.uT.value;drV[i]=x;drV[i+1]=y;drV[i+2]=z;drV[i+3]=l;drK[i]=s;drK[i+1]=hot;drK[i+2]=k;drK[i+3]=Math.random();drI=(drI+1)%DRN;drNew++;drEnd=Math.max(drEnd,U.uT.value+l)}
+function dropSend(){drops.visible=U.uT.value<drEnd;if(!drNew)return;const n=Math.min(drNew,DRN),a=(drI-n+DRN)%DRN;for(const b of drA){b.clearUpdateRanges();if(a+n<=DRN)b.addUpdateRange(a*4,n*4);b.needsUpdate=true}drNew=0}
+const DRK=DRN/10000;
+
+/* foam that spreads on the water and thins out */
+const FOM=[];Object.assign(U,{});function foam(x,z,r,grow,life,k=1){if(groundH(x,z)>-.3)return;FOM.push({x,z,r,g:grow,l:life,L:life,k});if(FOM.length>24)FOM.shift()}
+function foamStep(dt){for(const f of FOM){f.l-=dt;f.r+=f.g*dt;f.g*=Math.exp(-.55*dt)}for(let i=FOM.length;i--;)if(FOM[i].l<=0)FOM.splice(i,1);U.uFoN.value=FOM.length;FOM.forEach((f,i)=>U.uFo.value[i].set(f.x,f.z,f.r,f.k*Math.min(1,f.l/f.L*1.6)))}
+/* something hits the water: a crown of drops, a column of spray, mist, and a ring of foam */
+function splash(p,k=1){const d=camera.position.distanceTo(p),y=seaAt(p.x,p.z),far=d>2500?.35:1;
+ for(let i=0;i<9*k*far+3;i++)puff(tw.set(p.x+rand(-3,3)*k,y,p.z+rand(-3,3)*k),V3(rand(-9,9)*k,rand(6,26)*k,rand(-9,9)*k),{l:rand(1.2,2.8),s0:1.5*k,s1:rand(7,14)*k,a:.42,c:.80,dr:1.1,g:-14});
+ if(d<3500){const n=Math.round(330*k*far*DRK)+8,q=V3();for(let i=0;i<n;i++){const a=rand(6.283),in_=Math.random()<.3,r=(in_?rand(1.2):rand(1.5,3))*k,u=in_?rand(1,5):rand(7,17)*Math.sqrt(k),v=(in_?rand(16,34):rand(8,24))*Math.sqrt(k);q.set(p.x+Math.sin(a)*r,y+.2,p.z+Math.cos(a)*r);drop(q,Math.sin(a)*u+WIND.x*.4,v*rand(.5,1),Math.cos(a)*u+WIND.z*.4,rand(.05,.19)*Math.sqrt(k),rand(1.4,3.4),rand(.25,.6))}}
+ foam(p.x,p.z,2.5*k,9*Math.sqrt(k),7+5*k,Math.min(1,.55+.3*k));snd.splash?.(d,k,p)}
+
+/* ---------- looking into the water: whatever sinks is drawn into its own picture, and the sea bends and tints it ---------- */
+const SUNK=new Set();let wkRT=null;sunL.layers.enable(3);
+const sunk_=m=>{m.layers.enable(3);SUNK.add(m)},dry=m=>{m.layers.disable(3);SUNK.delete(m)};
+function sunkDraw(force){let n=0;for(const m of SUNK)if(m.getWorldPosition(sv).distanceTo(camera.position)<700)n++;U.uWkOn.value=n||force?1:0;if(!n&&!force)return;const k=qual=='low'?.6:1,w=Math.max(2,W*k|0),h=Math.max(2,H*k|0);if(!wkRT){wkRT=mkRT(w,h,{depthBuffer:true,stencilBuffer:true,depthTexture:dTex()})}else if(wkRT.width!=w||wkRT.height!=h)wkRT.setSize(w,h);U.uWk.value=U.uWkD.value=null;const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(wkRT);renderer.clear();camera.layers.set(3);renderer.render(scene,camera);camera.layers.set(0);renderer.shadowMap.autoUpdate=au;U.uWk.value=wkRT.texture;U.uWkD.value=wkRT.depthTexture;U.uWkR.value.set(W,H)}
+/* the last pass was made before these values existed: hand them over */
+for(const k in R)compMat.uniforms[k]??=R[k];

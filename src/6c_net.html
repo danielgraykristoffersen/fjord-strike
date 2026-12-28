@@ -89,7 +89,7 @@ function netGot(m){const f=m.f|0,p=NET.P.get(f),live=mode=='play'||mode=='dying'
  if(m.t=='l'){feedAdd(p.n+' left');dropFoe(p);noSkin(p);NET.P.delete(f);netPanel()}
  else if(m.t=='s')takeState(p,f,m.a);
  else if(m.t=='o'){p.fly=false;dropFoe(p);if(mode=='menu')netPanel()}
- else if(m.t=='d'){p.dead=m.L|0;const by=m.by|0;if(NET.host)tally(f,by);if(live){feedAdd(by&&by!=f&&NET.P.has(by)?(by==NET.me?'You':whoIs(by))+(m.w=='c'?' crashed into ':' shot down ')+p.n:p.n+' crashed');if(by==NET.me){say('You got '+p.n,2);earn(15)}const e=p.e;if(e){boom(e.pos,e.vel,1.1);{const D=by==NET.me?paintOf(plane):NET.P.get(by)?.D;if(D&&by!=f)party(e.pos,e.vel,kitOf(D).x.boom)}breakUp(e,e.j.m,e.vel);dropFoe(p)}}}
+ else if(m.t=='d'){p.dead=m.L|0;const by=m.by|0;if(NET.host)tally(f,by);if(live){feedAdd(by&&by!=f&&NET.P.has(by)?(by==NET.me?'You':whoIs(by))+(m.w=='c'?' crashed into ':' shot down ')+p.n:p.n+' crashed');if(by==NET.me){say('You got '+p.n,2);earn(15)}const e=p.e;if(e){const sea=e.pos.y<11&&groundH(e.pos.x,e.pos.z)<-1;if(sea)splash(e.pos,1.7);else boom(e.pos,e.vel,1.1);{const D=by==NET.me?paintOf(plane):NET.P.get(by)?.D;if(D&&by!=f)party(e.pos,e.vel,kitOf(D).x.boom)}if(sea&&!tooHard(e)&&(e.big||1)<=1.6)sinkWhole(e);else breakUp(e,e.j.m,e.vel,false,sea);dropFoe(p)}}}
  else if(m.t=='g')footGot(f,p,m.a);
  else if(!live)return;
  else if(m.t=='f'){if(p.e)dropFlares(p.e)}

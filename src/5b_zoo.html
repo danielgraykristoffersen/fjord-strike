@@ -137,7 +137,7 @@ const zFits={land(x,z,s){const h=groundH(x,z);return h>(s.low?4:9)&&h<(MK==2?s.l
  soar:(x,z)=>groundH(x,z)>30,vee:()=>true,swarm:(x,z)=>{const h=groundH(x,z);return MK==3?h>12&&h<260:h>-60&&h<30}};
 const nearField=(x,z,m)=>{const l=rwLoc({x,z});return Math.abs(l.c-60)<300+m&&Math.abs(l.s)<1560+m||XS.some(q=>{const k=stLoc(q,{x,z});return Math.abs(k.c-60)<170+m&&Math.abs(k.s)<1080+m})},awayShip=(x,z)=>!CV.ok||Math.hypot(x-CV.x,z-CV.z)>1100;
 function buildZoo(){const R_=zRnd(MAPS[mapK].seed^0x51f3);
- for(const k of HOME){const s=ZOO[k],B=s.mk(),g=zGeo(B),land=s.way=='land'||s.way=='shore'||s.way=='wade',cap=land?170:150;const ig=new THREE.InstancedBufferGeometry();for(const n in g.attributes)ig.setAttribute(n,g.attributes[n]);ig.setIndex(g.index);const ip=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);ip.setUsage(THREE.DynamicDrawUsage);ig.setAttribute('iP',ip);ig.instanceCount=Infinity;
+ for(const k of HOME){const s=ZOO[k],B=s.mk(),g=finer(zGeo(B),62),land=s.way=='land'||s.way=='shore'||s.way=='wade',cap=land?170:150;const ig=new THREE.InstancedBufferGeometry();for(const n in g.attributes)ig.setAttribute(n,g.attributes[n]);ig.setIndex(g.index);const ip=new THREE.InstancedBufferAttribute(new Float32Array(cap*4),4);ip.setUsage(THREE.DynamicDrawUsage);ig.setAttribute('iP',ip);ig.instanceCount=Infinity;
   const m=new THREE.InstancedMesh(ig,zMat(s,B),cap);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.frustumCulled=false;m.count=1;m.setMatrixAt(0,mZ.makeTranslation(30+rand(-9,9),1512,-9));ip.setXYZW(0,0,0,0,1);scene.add(m);
   let sh=null;if(land){sh=new THREE.InstancedMesh(ig,zShadow(m.material),1);sh.instanceMatrix=m.instanceMatrix;sh.frustumCulled=false;sh.renderOrder=12;sh.count=1;scene.add(sh)}
   zKin[k]={k,s,m,sh,ip,cap,land,tris:B.ix.length/3};
@@ -148,7 +148,7 @@ function buildZoo(){const R_=zRnd(MAPS[mapK].seed^0x51f3);
  {const k={fjord:'sheep',canyon:'zebra',frost:'reindeer',isles:'horse'}[mapK],p=rwPos(-175,-330);HERDS.push({kin:zKin[k],x:p.x,z:p.z,hx:p.x,hz:p.z,n:8,a:0,seed:5,L:null,run:0,field:1})}}
 const mZ=new THREE.Matrix4(),qZ=new THREE.Quaternion(),q2Z=new THREE.Quaternion(),pZ=V3(),sZ=V3(),eZ=new THREE.Euler(0,0,0,'YXZ');
 /* sea level at one spot: the same long waves the water shader draws */
-const seaY=(x,z)=>{const d=smooth(1,26,-groundH(x,z))*1.02;let y=0;for(let i=0;i<4;i++){const[a,b,L,A]=WAVES[i],l=Math.hypot(a,b),w=6.28318/L;y+=A*Math.cos((a*x+b*z)/l*w-U.uT.value*Math.sqrt(9.8*w))}return y*d};
+const seaY=(x,z)=>seaAt(x,z);
 function wake(h){const R_=zRnd(h.seed),s=h.kin.s,r=s.way=='shore'?3+h.n*.42:s.way=='wade'?4+h.n*.6:5+h.n*2.4*Math.min(2,s.S*(h.kin.m.material.uniforms.uLen.value)*.5);h.r=r;h.L=[];h.t=R_()*30;h.run=0;h.shown=false;
  for(let i=0;i<h.n;i++){let x=h.x,z=h.z;for(let t=0;t<9;t++){const a=R_()*6.283,q=Math.sqrt(R_())*r*(1-t*.1);x=h.x+Math.sin(a)*q;z=h.z+Math.cos(a)*q;if(!h.kin.land||groundH(x,z)>(s.way=='wade'?-.2:1.3))break;x=h.x;z=h.z}h.L.push({i,x,z,y:0,h:R_()*6.283,v:0,ph:R_()*6.283,g:0,gz:R_(),t:R_()*6,go:0,fl:0,s:.84+R_()*.32,o:V3(),ov:V3(),u:R_(),w:R_(),pitch:0,roll:0})}}
 const angTo=(a,b,m)=>{const d=((b-a+9.4248)%6.28318+6.28318)%6.28318-3.14159;return a+clamp(d,-m,m)};

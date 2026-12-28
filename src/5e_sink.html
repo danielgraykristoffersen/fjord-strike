@@ -1,0 +1,38 @@
+
+/* ---------- aircraft on the water ----------
+ A touch slows you down and costs a little. If you cannot get up again the aircraft comes to rest, floats, fills with
+ water and sinks. Only a very hard hit breaks it, and then the pieces sink one by one. */
+let sinks=[];const kA=V3(),kB=V3(),kC=V3(),kF=V3(),kQ=V3(),kU=V3();
+function sinkWhole(o,mine){const j=o.j,A=o.sp,b=o.big||1;if(mine)wear(j,j.lost,false);j.g.visible=true;j.g.position.copy(o.pos);j.g.quaternion.copy(o.q);j.fl.forEach(f=>f.visible=false);if(j.nav)j.nav.visible=false;o.sunk=true;const sp=A.span*.62,nz=(A.nz||-9)*.72,tz=(A.tz||7.5)*.78;
+ // where the water pushes: nose, belly, tail, both wings. [x,z,share]
+ const P_=[[0,nz,.18],[0,0,.27],[0,tz,.21],[-sp,1.8,.17],[sp,1.8,.17]].map(([x,z,w],i)=>({x:x*b,z:z*b,w,in:0,t:i==0?rand(1.2,2.6):i==1?rand(3,4.4):i==2?rand(4,5.6):rand(2.4,5)}));
+ for(const q of P_)if(o.lost&&Math.abs(q.x)>1&&o.lost&(q.x<0?1:2)){q.w*=.3;q.t=.3}
+ const v=o.vel.clone(),V=v.length();if(V>115)v.multiplyScalar(115/V);v.y*=.4;const s={o,g:j.g,p:j.g.position,q:j.g.quaternion,v,W:V3(rand(-.1,.1),rand(-.15,.15),rand(-.15,.15)),P_,b,t:0,sp:0,bu:0,mine,parts:[]};j.g.traverse(m=>{if(m.isMesh&&m.layers.mask&1){sunk_(m);s.parts.push(m)}});sinks.push(s);if(sinks.length>4)sinkDrop(sinks[0]);return s}
+function sinkDrop(s){s.parts.forEach(dry);scene.remove(s.g);sinks=sinks.filter(x=>x!==s);if(wreckLead?.sink===s)wreckLead=null}
+function sinkStep(dt){for(const s of[...sinks]){s.t+=dt;const{p,q,v,W,b}=s,n=Math.max(1,Math.ceil(dt/.009)),h=dt/n,am=seaAm(p.x,p.z);let wet=0,top=0;
+  for(const k of s.P_){kA.set(k.x,0,k.z).applyQuaternion(q).add(p);k.y=am?seaAt(kA.x,kA.z,am):0;k.g=groundH(kA.x,kA.z)}
+  for(let i=0;i<n;i++){v.y-=9.81*h;wet=0;kF.set(0,0,-1).applyQuaternion(q);kU.set(0,1,0).applyQuaternion(q);kC.crossVectors(kF,kU);
+   for(const k of s.P_){kQ.set(k.x,0,k.z).applyQuaternion(q);const y=p.y+kQ.y,u=clamp((k.y-y)/(1.5*b)+.42,0,1);kA.crossVectors(W,kQ).add(v);
+    if(u>0&&k.g<0){wet+=k.w*u;if(u>.3)k.in+=h;const full=smooth(k.t,k.t+7,k.in),up=9.81*lerp(1.75,.80,full)*u;
+     // the flat underside pushes hard, the pointed nose slips through
+     const f=kA.dot(kF),l=kA.dot(kU),r=kA.dot(kC),D=(x,a,c)=>-x*Math.min((a+c*Math.abs(x))*u,.35/h);kB.copy(kF).multiplyScalar(D(f,.26,.0065)).addScaledVector(kU,D(l,2.2,.10)).addScaledVector(kC,D(r,.7,.03));kB.y+=up;if(k.y-y<3.5){const S2=f*f+r*r;kB.y+=Math.min(34,S2*.0052)*u*(k.z<-1?1.5:k.z>4?.55:1)}
+     v.addScaledVector(kB,k.w*h);kA.crossVectors(kQ,kB);W.addScaledVector(kA,k.w*h/(17*b*b))}
+    // the bottom, or the beach
+    if(y<k.g+.7){const d=k.g+.7-y;p.y+=d*.25;if(kA.y<0){v.y-=kA.y*.45;kB.set(0,-kA.y*.45,0);kA.crossVectors(kQ,kB);W.addScaledVector(kA,1/(17*b*b))}v.x*=Math.exp(-2.2*h);v.z*=Math.exp(-2.2*h);W.multiplyScalar(Math.exp(-2.5*h))}}
+   W.multiplyScalar(Math.exp(-(.05+wet*.9)*h));const w=W.length();if(w>4)W.multiplyScalar(4/w);if(w>1e-4){bq.setFromAxisAngle(kA.copy(W).divideScalar(w),Math.min(w,4)*h);q.premultiply(bq).normalize()}p.addScaledVector(v,h)}
+  const V=Math.hypot(v.x,v.z),y=seaAt(p.x,p.z,am),deep=y-p.y,near=p.distanceTo(camera.position);s.wet=wet;s.deep=deep;s.V=V;if(near>3000){if(deep>12*b)sinkDrop(s);continue}
+  // spray thrown up while it slides
+  if(wet>.05&&V>7&&deep<4){s.sp+=dt*Math.min(260,V*4)*DRK*(.4+wet);const kx=v.x/V,kz=v.z/V;while(s.sp>1){s.sp--;const k=s.P_[Math.random()*5|0];kA.set(k.x,0,k.z).applyQuaternion(q).add(p);kA.y=k.y+.2;const a=Math.random()<.5?1:-1,e=V*rand(.12,.42);drop(kA,kx*V*rand(.25,.7)-kz*a*e,V*rand(.08,.34)+2,kz*V*rand(.25,.7)+kx*a*e,rand(.05,.17),rand(.9,2.2),rand(.4,.9))}
+   if(Math.random()<dt*V*.55)puff(tw.set(p.x+rand(-4,4),y+.4,p.z+rand(-4,4)),V3(v.x*.45+rand(-4,4),rand(2,6)+V*.09,v.z*.45+rand(-4,4)),{l:rand(.9,2),s0:1.6,s1:rand(5,9)+V*.05,a:.42,c:.82,dr:1.2,g:-9})}
+  s.fo=(s.fo||0)-dt*(V+2.2);if(s.fo<0&&wet>.03&&deep<14){s.fo=V>8?9:4.5;foam(p.x+rand(-2,2),p.z+rand(-2,2),V>8?4:5,V>8?2.6:1.1,V>8?8:4,V>8?.85:.5*smooth(14,3,deep))}
+  // hot engines: steam. Air leaving the wreck: bubbles that break the surface
+  if(s.t<5&&wet>.1&&Math.random()<dt*16){kA.set(rand(-.8,.8),0,(s.o.sp.tz||7)*.9*b).applyQuaternion(q).add(p);kA.y=Math.max(kA.y,y+.3);puff(kA,V3(WIND.x*.5+rand(-1,1),rand(3,6),WIND.z*.5+rand(-1,1)),{l:rand(1.6,3.4),s0:.9,s1:rand(4,8),a:.34*(1-s.t/6),c:.88,dr:.7,g:1.6})}
+  if(deep>.4&&deep<30&&s.t<40){s.bu+=dt*55*DRK*smooth(30,4,deep);while(s.bu>1){s.bu--;const a=rand(6.283),r=Math.sqrt(Math.random())*(2.5+deep*.18);kA.set(p.x+Math.sin(a)*r,0,p.z+Math.cos(a)*r);kA.y=y+.08;drop(kA,rand(-.8,.8),rand(1.2,4),rand(-.8,.8),rand(.03,.10),rand(.35,.8),.5)}}
+  if(deep>45*b||s.t>70)sinkDrop(s)}}
+/* how hard it hits. True: too hard to stay in one piece */
+function tooHard(o){const V=o.vel.length(),up=kU.set(0,1,0).applyQuaternion(o.q).y,sink=-o.vel.y;return sink>75||V>70&&(up<.35||sink>26&&up<.75)}
+/* you touch the water. A flat, light touch skips like a stone, anything else is a landing on the sea */
+function touchSea(y,lim){const V=P.vel.length(),up=kU.set(0,1,0).applyQuaternion(P.q).y,sink=-P.vel.y;
+ if(up>.78&&sink<24&&V>82&&P.f.y>-.16&&P.hp>12&&P.dm.w){P.pos.y=y+lim+.03;if(T-(P.skip||-9)<.2){P.vel.y=Math.max(P.vel.y,1.5);noseUp(.02);return}P.skip=T;const c=4+Math.max(0,sink)*.55;P.hp=Math.max(6,P.hp-c);hurt=Math.min(1,hurt+.35);P.vel.multiplyScalar(.93);P.speed*=.93;P.vel.y=Math.max(0,sink)*.28+3;noseUp(.035);shake=Math.max(shake,.7);splash(P.pos,.6);if(msgT<.5)say('You are touching the water. Pull up!',1.4);return}
+ die('Went down in the water',tooHard(P)?'break':'whole')}
+function noseUp(a){const f=P.f,d=a-Math.asin(clamp(f.y,-1,1));if(d<=0)return;kA.set(-f.z,0,f.x).normalize();P.q.premultiply(bq.setFromAxisAngle(kA,d)).normalize();P.f.set(0,0,-1).applyQuaternion(P.q)}
