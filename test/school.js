@@ -11,18 +11,37 @@ const free=()=>{inp.k={};inp.rx=inp.ry=0;inp.ab=false;inp.gun=false};
 // clear of every hill within four kilometres
 const safeY=()=>{const P=G.P.pos;let h=0;for(let r=800;r<=4000;r+=800)for(let i=0;i<12;i++)h=Math.max(h,G.groundH(P.x+Math.sin(i*.524)*r,P.z+Math.cos(i*.524)*r));return h+350};
 const realTo=q=>{const P=G.P,y=Math.atan2(-(q.x-P.pos.x),-(q.z-P.pos.z)),a=Math.atan2(-P.f.x,-P.f.z),d=((y-a+9.4248)%6.28318+6.28318)%6.28318-3.14159;let m=1e9;for(const t of[2,5,9,13])m=Math.min(m,P.pos.y-Math.max(0,G.groundH(P.pos.x+P.vel.x*t,P.pos.z+P.vel.z*t)));const u=m<250?.35:Math.max(-.15,Math.min(.3,(safeY()-P.pos.y)/900));m>250&&Math.abs(d)>.2?stick(-Math.sign(d)*Math.max(.9,Math.min(1.9,1.25+(P.f.y-u)*1.6)),u,.42):stick(m<250?0:Math.max(-1,Math.min(1,-d*4)),u)};
+// Realistic: roll until the point is straight up in the glass, then pull toward it
+const stickTo=p=>{const P=G.P,d=V().subVectors(p,P.pos).normalize(),l=d.clone().applyQuaternion(P.q.clone().invert()),off=Math.acos(Math.max(-1,Math.min(1,-l.z)));let m=1e9;for(const t of[2,4,7,10])m=Math.min(m,P.pos.y-Math.max(0,G.groundH(P.pos.x+P.vel.x*t,P.pos.z+P.vel.z*t)));
+ if(m<180)return stick(0,.35);if(off<.05)return stick(0,d.y+.06);const r=Math.atan2(l.x,l.y);inp.rx=Math.max(-1,Math.min(1,r*1.5+P.w.z*.2));inp.ry=Math.abs(r)<.7?Math.max(.12,Math.min(.62,off*2.2)):0};
+// Realistic: land by hand
+const land=(tx,k,t)=>{const P=G.P,A=G.Le.app,l=G.stLoc(A.q,P.pos),c=l.c*A.g,d=-A.off-l.s*A.g,V_=Math.max(P.vel.length(),30),want=/slower than/.test(tx)?105:84,e=P.pos.y-A.q.y-2-Math.max(0,d)*.0524;
+ if(P.gnd){k.KeyS=1;return}k.KeyW=P.speed<want-2?1:0;k.KeyS=P.speed>want+3?1:0;if(/wheels down/.test(tx)&&Math.floor(t*60)==20)G.gearKey();if(/flaps are/.test(tx)&&Math.floor(t*60)%40==20&&P.ft<.9)G.flapKey();
+ let sl=-.0524-Math.max(-.07,Math.min(.07,e*.0016));if(P.agl<16){sl=-.018;k.KeyW=0;k.KeyS=P.thr>0?1:0}
+ const cs=A.q,course=-cs.a+(A.g<0?Math.PI:0)+Math.max(-.35,Math.min(.35,c*.0016)),a=Math.atan2(-P.vel.x,-P.vel.z),dd=((course-a+9.4248)%6.28318+6.28318)%6.28318-3.14159;
+ stick(P.agl<10?0:Math.max(-.5,Math.min(.5,-dd*2.2)),P.f.y+(sl-P.vel.y/V_)*1.3)};
 function pilot(id,i,S){free();const P=G.P,k=inp.k,t=S.t,src=String(G.Le.st.t)+String(G.Le.st.ok);
- if(id=='real'){const step=src;
-  if(/full power/.test(step)){k.KeyW=1;return}
-  if(/lift the nose/.test(step)){k.KeyW=1;inp.ry=P.speed>75&&P.f.y<.14?.45:0;return}
-  if(/lands by itself/.test(step)){if(P.auto)return;if(P.gnd){k.KeyS=1;return}const q=G.nearSt();if(q.d<6500&&Math.floor(t*60)%60==0)G.useKey();k.KeyW=P.speed<190?1:0;realTo(q.q);return}
+ if(G.LES[id].fly=='real'&&id!='rmore'){const tx=String(G.Le.st.t(S));
+  if(G.Le.st.app)return land(tx,k,t);
+  if(/full power/.test(src)){k.KeyW=1;return}
+  if(/lift the nose/.test(src)){k.KeyW=1;inp.ry=P.speed>75&&P.f.y<.14?.45:0;return}
+  if(/lands by itself/.test(src)){if(P.auto||P.gnd)return;if(Math.floor(t*60)%60==30)G.useKey();return stick(0,.03)}
   k.KeyW=P.speed<230?1:0;
-  if(/wheels/.test(step)&&Math.floor(t*60)==20)G.gearKey();if(/flaps are up/.test(step)&&Math.floor(t*60)%60==20)G.flapKey();
-  if(/Climb to/.test(step)||/wheels|flaps/.test(step))return stick(0,.2);
-  if(/to lean/.test(step))return stick(1.1,0);
-  if(/Keep leaning/.test(step))return stick(1.05,0,.5);
-  if(/rudder/.test(step)){k.KeyA=1;return stick(0,.05)}
-  if(/slow down/.test(step)){k.KeyW=0;k.KeyS=1;return stick(0,.03)}
+  if(/pull in the wheels/.test(src)&&Math.floor(t*60)==20)G.gearKey();if(/flaps are up/.test(src)&&Math.floor(t*60)%60==20)G.flapKey();
+  if(/STALL/.test(tx)){k.KeyW=0;k.KeyS=1;return P.speed>140?stick(0,.05):(stick(0,0,1),inp.ry=1)}
+  if(/point the nose down/.test(tx)){k.KeyW=1;return stick(0,-.2)}
+  if(/1500 metres/.test(tx)){k.KeyW=1;return stick(0,P.speed>170?.3:.05)}
+  if(/900 km/.test(tx)){k.KeyW=1;k.ShiftLeft=1;return stick(0,.02)}
+  if(/other side/.test(tx)){return stick(-1.05*G.Le.dir,0,.5)}
+  if(S.goal)return stickTo(S.goal);
+  const e=G.foes.find(e=>e.alive);if(e&&/target|real enemy/i.test(src)){const d=e.pos.distanceTo(P.pos),L=V().copy(e.pos).addScaledVector(V().subVectors(e.vel,P.vel),d/1250);k.KeyW=P.speed<(d>1500?260:170)?1:0;k.KeyS=P.speed>(d>1500?290:200)?1:0;stickTo(L);if(/LOCK/.test(src)){if(Math.floor(t*60)%30==0&&G.mslN>0)G.fireP()}else if(d<1000&&P.f.angleTo(V().subVectors(L,P.pos))<.08)k.Space=1;return}
+  if(/to shoot`/.test(src))k.Space=1;
+  if(/missile is after/.test(src)){const m=G.mis.find(m=>m.t===P);if(m&&m.p.distanceTo(P.pos)<700&&G.flN>0&&!pilot.f){G.flareP();pilot.f=1}if(!m)pilot.f=0;return m?stick(1.2,0,.5):stick(0,.03)}
+  if(/Climb to/.test(src)||/wheels|flaps/.test(src))return stick(0,.2);
+  if(/to lean/.test(src))return stick(1.1,0);
+  if(/Keep leaning/.test(src))return stick(1.05,0,.5);
+  if(/rudder/.test(src)){k.KeyA=1;return stick(0,.05)}
+  if(/slow down/.test(src)){k.KeyW=0;k.KeyS=1;return stick(0,.03)}
   return stick(0,.03)}
  if(P.pos.y-Math.max(0,G.groundH(P.pos.x,P.pos.z))<250&&!P.parked&&!P.auto)inp.pitch=.3;
  if(/to steer/.test(src))inp.yaw+=dt*.7;
@@ -43,7 +62,7 @@ function pilot(id,i,S){free();const P=G.P,k=inp.k,t=S.t,src=String(G.Le.st.t)+St
 function dropFly(){const P=G.P,z=G.Dz;if(!z)return;const d=Math.hypot(z.p.x-P.pos.x,z.p.z-P.pos.z),far=V(z.p.x,Math.max(z.p.y+330,0),z.p.z);if(!dropFly.away){toward(far);if(z.now&&(dropFly.t??0)<G.T){G.fireP();dropFly.t=G.T+2}if(d<450)dropFly.away=1}else{inp.pitch=.05;const gy=Math.max(0,G.groundH(P.pos.x+P.vel.x*3,P.pos.z+P.vel.z*3));if(P.pos.y<gy+300)inp.pitch=.35;if(d>2600)dropFly.away=0}}
 async function schoolTest(L=Object.keys(G.LES)){const out={};G.pressSmoke??=()=>{};
  for(const id of L){G.toMenu();G.gm='learn';G.le=id;G.play();free();dropFly.away=0;const steps=[];let last=-1,t=0,crash=0,sum=0;while(t<420&&G.mode!='over'){if(G.mode=='dying')crash++;const Le=G.Le;
-   if(G.mode=='play'&&Le&&!Le.over){if(Le.i!=last){if(last>=0)steps.push(last+':'+rnd(sum));last=Le.i;sum=0}if(Le.wait>0)free();else if(pilot(id,Le.i,Le.S)=='shop'){G.useKey();const m=G.mode;for(let i=0;i<30;i++)G.update(dt);G.closeShop();if(m!='shop')steps.push('no shop!')}
+   if(G.mode=='play'&&Le&&!Le.over){if(Le.i!=last){if(last>=0)steps.push(last+':'+rnd(sum));last=Le.i;sum=0}if(Le.wait>0){free();if(Le.st.app)land('',inp.k,0);else if(G.LES[id].fly=='real'&&!G.P.gnd&&!G.P.auto&&!G.FT)stick(0,.05)}else if(pilot(id,Le.i,Le.S)=='shop'){G.useKey();const m=G.mode;for(let i=0;i<30;i++)G.update(dt);G.closeShop();if(m!='shop')steps.push('no shop!')}
      if(!(Le.wait>0)&&!Le.shot&&Le.S.t>.8&&(Le.shot=0,Le.seen!=Le.i)){Le.seen=Le.i;await shot(id+Le.i)}}
    G.update(dt);t+=dt;sum+=dt;if(Math.floor(t*60)%1800==0)await new Promise(r=>setTimeout(r,0))}
   steps.push(last+':'+rnd(sum));if(G.mode=='over')await shot(id+'_end');out[id]=(G.mode=='over'&&G.P.won?'DONE ':'STUCK ')+rnd(t)+' s, crashes '+(crash?Math.ceil(crash/700):0)+' | '+steps.join(' ')+(G.mode=='over'?'':' at '+(G.Le?.st?.t(G.Le.S)))}
