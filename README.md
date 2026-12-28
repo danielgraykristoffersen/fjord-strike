@@ -1,6 +1,6 @@
 # Fjord Strike
 
-A 3D jet game with real flight physics. Sixteen planes you can paint, bend and bolt parts on, online fights with friends or in random lobbies, four big maps full of wild animals, airfields where you can get out and walk around, six missions and an aircraft carrier. The game builds its worlds itself every time it starts.
+A 3D jet game with real flight physics. Sixteen planes you can paint, bend and bolt parts on, online fights with friends or in random lobbies, four big maps with villages and wild animals, houses that break into pieces, ray-traced light, airfields where you can get out and walk around, six missions and an aircraft carrier. The game builds its worlds itself every time it starts.
 
 This is a bigger version of [Fjord Strike by andreasgraykristoffersen](https://github.com/andreasgraykristoffersen/fjord-strike), who made the original game.
 

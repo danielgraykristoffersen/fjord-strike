@@ -1,7 +1,7 @@
 {
  "name": "fjord-strike",
  "productName": "Fjord Strike",
- "version": "2.3.0",
+ "version": "2.4.0",
  "description": "3D jet combat game",
  "author": "Fjord Strike",
  "private": true,
@@ -46,7 +46,7 @@
   "portable": {
    "artifactName": "Fjord Strike.exe",
    "splashImage": "build/splash.bmp",
-   "unpackDirName": "FjordStrikeGame-2.3.0"
+   "unpackDirName": "FjordStrikeGame-2.4.0"
   },
   "linux": {
    "target": "dir",

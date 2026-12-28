@@ -1,0 +1,65 @@
+/* ---------- close-up textures: grass, rock, stones, snow, sand and asphalt, each 1024 x 1024 with its own bumps.
+ The graphics card works them out once while the game loads, so there is nothing to download ---------- */
+const DETN=weak?256:qual=='low'?512:1024;
+const detTex=(()=>{const mk=()=>new THREE.WebGLArrayRenderTarget(DETN,DETN,6,{format:THREE.RGBAFormat,type:THREE.UnsignedByteType,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,generateMipmaps:false,anisotropy:weak?1:8,depthBuffer:false}),A=mk(),N=mk();
+ const u={uL:{value:0},tH:{value:null}},V='varying vec2 vU;void main(){vU=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}',S=(f)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:V,fragmentShader:f,depthTest:false,depthWrite:false});
+ // every noise here repeats after P cells, so the edges of a tile fit together
+ const a=S(`precision highp float;varying vec2 vU;uniform float uL;
+ float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ float vn(vec2 p,vec2 P){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(mod(i,P)),h1(mod(i+vec2(1,0),P)),f.x),mix(h1(mod(i+vec2(0,1),P)),h1(mod(i+vec2(1,1),P)),f.x),f.y);}
+ float fb(vec2 u,float k,int o){float s=0.,a=.5,t=0.;for(int i=0;i<9;i++){if(i>=o)break;s+=a*vn(u*k+float(i)*7.,vec2(k));t+=a;a*=.52;k*=2.;}return s/t;}
+ float rg(vec2 u,float k,int o){float s=0.,a=.5,t=0.;for(int i=0;i<8;i++){if(i>=o)break;float n=1.-abs(vn(u*k+float(i)*3.,vec2(k))*2.-1.);s+=a*n*n;t+=a;a*=.5;k*=2.;}return s/t;}
+ vec3 vo(vec2 u,float k){vec2 p=u*k,i=floor(p),f=fract(p);float a=9.,b=9.,d=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 c=vec2(x,y),m=mod(i+c,k);vec2 o=vec2(h1(m+3.1),h1(m+57.7))*.86+.07;float l=length(c+o-f);if(l<a){b=a;a=l;d=h1(m+91.3);}else b=min(b,l);}return vec3(a,b-a,d);}
+ void main(){vec2 u=vU,w=vec2(fb(u,5.,4),fb(u+.37,5.,4))-.5;float h;vec3 c;
+ if(uL<.5){ // grass: blades leaning every way over dark soil
+  float cl=fb(u+w*.08,7.,5),b=0.;b=max(b,vn(vec2(u.x*150.+w.x*9.,u.y*26.),vec2(150.,26.)));b=max(b,vn(vec2(u.x*26.,u.y*150.+w.y*9.),vec2(26.,150.))*.96);b=max(b,vn(vec2((u.x+u.y)*110.,(u.x-u.y)*20.),vec2(110.,20.))*.98);b=max(b,vn(vec2((u.x-u.y)*110.,(u.x+u.y)*20.),vec2(110.,20.))*.94);b=smoothstep(.45,1.,b);
+  h=clamp(cl*.62+b*.55-.12,0.,1.);float dry=smoothstep(.30,.85,fb(u+.61,4.,7)+(b-.5)*.3);c=mix(vec3(.34,.27,.20),mix(vec3(.66,.76,.46),vec3(.98,.88,.56),dry),smoothstep(.12,.62,h));c*=.72+.62*b;c=mix(c,vec3(1.15,1.05,.70),step(.975,h1(floor(u*260.)))*b*.6);}
+ else if(uL<1.5){ // rock: broken faces lying in layers, a few cracks, grain and lichen
+  vec2 q=u+w*.22;float r=rg(q,3.,8),r2=rg(q.yx+.3,7.,7),g=fb(u,64.,4);vec3 v=vo(u+w*.10+(vec2(fb(u,24.,4),fb(u+.5,24.,4))-.5)*.05,4.),v2=vo(q+.5,11.);float face=(1.-v.x)*.5+v.z*.35,chip=(1.-v2.x)*.5+v2.z*.4,la=fb(vec2(u.x,u.y)+w*.1,2.,3),lay=abs(fract(u.y*6.+la*3.+w.x*2.)*2.-1.);
+  float cr=1.-smoothstep(.05,.0,v.y)*smoothstep(.45,.65,fb(u+.33,6.,3))*.8;h=clamp((face*.34+chip*.20+r*.34+r2*.16+lay*.10)*cr+(g-.5)*.26-.06,0.,1.);
+  c=mix(vec3(.46,.44,.42),vec3(.90,.87,.82),smoothstep(.2,.75,h))*(.76+.48*g);c=mix(c,c*vec3(1.12,.94,.78),smoothstep(.45,.75,fb(u+.2,5.,6))*.7);c=mix(c,vec3(.80,.81,.72),smoothstep(.62,.72,fb(u+.8,18.,5))*.35);c*=.55+.45*cr;}
+ else if(uL<2.5){ // loose stones of three sizes on gravel
+  float b=0.,id=.5;for(int i=0;i<3;i++){float k=i==0?9.:i==1?21.:47.;vec3 v=vo(u+w*.03+float(i)*.31,k);float on=step(i==0?.45:.25,v.z),s=on*smoothstep(.02,.26,v.y)*(1.-v.x*.55)*(i==0?1.:i==1?.72:.46);if(s>b){b=s;id=v.z;}}
+  float g=fb(u,64.,3);h=clamp(b*.85+g*.16,0.,1.);c=mix(vec3(.36,.32,.27),mix(vec3(.66,.63,.60),vec3(.98,.92,.84),fract(id*7.3)),smoothstep(.16,.42,h))*(.82+.36*g);}
+ else if(uL<3.5){float s=fb(u+w*.2,4.,6),g=fb(u,90.,3),r=.5+.5*sin((u.y*9.+w.x*1.6)*6.28318);h=clamp(s*.72+r*.10+g*.14,0.,1.);c=mix(vec3(.80,.86,.95),vec3(.98,.99,1.),smoothstep(.25,.75,h))*(.95+.1*g);}
+ else if(uL<4.5){float r=.5+.5*sin((u.y*24.+(fb(u,3.,4)-.5)*5.+w.y*2.)*6.28318);r=pow(r,1.5);float g=fb(u,120.,3),k=h1(floor(u*420.));h=clamp(r*.42+fb(u,6.,5)*.3+g*.24,0.,1.);c=mix(vec3(.72,.66,.56),vec3(.96,.92,.84),h)*(.86+.28*g);c=mix(c,vec3(.36,.31,.27),step(.985,k)*.7);c=mix(c,vec3(1.1),step(k,.008)*.6);}
+ else{vec3 v=vo(u,86.),q=vo(u+.4,150.);float g=fb(u,70.,3),st=smoothstep(.0,.35,v.y),cr=smoothstep(.0,.012,abs(fb(u+w*.05,3.,6)-.5));h=clamp((.30+.42*st*v.z+.2*q.z)*mix(.3,1.,cr),0.,1.);c=mix(vec3(.52),vec3(.98,.96,.93),st*v.z)*(.80+.4*g)*mix(.45,1.,cr);c*=.88+.24*fb(u+.7,5.,4);}
+ gl_FragColor=vec4(clamp(c*.8,0.,1.),h);}`);
+ const n=S(`precision highp float;precision highp sampler2DArray;varying vec2 vU;uniform float uL;uniform sampler2DArray tH;float H(vec2 o){return textureLod(tH,vec3(vU+o/${DETN}.,uL),0.).a;}
+ void main(){float k=uL<.5?2.2:uL<1.5?5.:uL<2.5?4.:uL<3.5?2.:uL<4.5?2.4:2.;k*=${DETN}./1024.;vec2 g=vec2(H(vec2(1,0))-H(vec2(-1,0)),H(vec2(0,1))-H(vec2(0,-1)))*k+(vec2(H(vec2(3,0))-H(vec2(-3,0)),H(vec2(0,3))-H(vec2(0,-3))))*k*.4;float a=textureLod(tH,vec3(vU,uL),5.).a;gl_FragColor=vec4(clamp(g*.5+.5,0.,1.),clamp(.62+(H(vec2(0))-a)*1.4,0.,1.),1.);}`);
+ // three.js cannot make the smaller sizes of a stack of textures, so ask the graphics card directly
+ const mip=t=>{const g=renderer.getContext();renderer.setRenderTarget(null);g.bindTexture(g.TEXTURE_2D_ARRAY,renderer.properties.get(t.texture).__webglTexture);const T_=g.TEXTURE_2D_ARRAY,x=g.getExtension('EXT_texture_filter_anisotropic');g.texParameteri(T_,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);g.texParameteri(T_,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texParameteri(T_,g.TEXTURE_WRAP_S,g.REPEAT);g.texParameteri(T_,g.TEXTURE_WRAP_T,g.REPEAT);if(x&&!weak)g.texParameterf(T_,x.TEXTURE_MAX_ANISOTROPY_EXT,qual=='low'?2:8);g.generateMipmap(T_);renderer.resetState()};
+ const s=new THREE.Scene(),c=new THREE.OrthographicCamera(-1,1,1,-1,0,1),m=new THREE.Mesh(triGeo,a);m.frustumCulled=false;s.add(m);
+ for(let l=0;l<6;l++){u.uL.value=l;renderer.setRenderTarget(A,l);renderer.render(s,c);if(weak)waitGpu()}mip(A);u.tH.value=A.texture;m.material=n;for(let l=0;l<6;l++){u.uL.value=l;renderer.setRenderTarget(N,l);renderer.render(s,c);if(weak)waitGpu()}mip(N);
+ renderer.setRenderTarget(null);a.dispose();n.dispose();U.uDet.value=A.texture;U.uDetN.value=N.texture;return[A,N]})();
+
+/* ---------- ray tracing ----------
+ For every other pixel, rays go out from the surface and look for what they hit in the picture:
+ - rays in all directions: what they hit blocks the sky (darker corners) and throws its own colour back (light that bounces)
+ - one ray toward the sun: soft shadows between trees, houses and aircraft
+ - on water: the mirrored ray, in the last pass
+ It works on every graphics card, but can only find things that are on the screen ---------- */
+Object.assign(R,{tR:{value:null},tQ:{value:null},uVP:{value:new THREE.Matrix4()},uRR:{value:new THREE.Vector2()},uRays:{value:4},uRt:{value:0},uRh:{value:0}});
+const VZ=`float vz(float d){return 2.*${NEAR.toFixed(1)}*${FAR}./(${FAR}.+${NEAR.toFixed(1)}-(d*2.-1.)*(${FAR}.-${NEAR.toFixed(1)}));}`;
+const rtMat=fsm(R,COMMON+RAY+VZ+`varying vec2 vU;uniform sampler2D tD,tC;uniform mat4 uVP;uniform vec2 uRes;uniform float uFr,uRays;
+ vec3 at(vec2 u){float d=texture2D(tD,u).r;vec3 r=rayDir(u);return uCam+r*toDist(d,r);}
+ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+ // walk along a ray; x: how far until it hits something (or -1), yz: where in the picture
+ vec3 walk(vec3 o,vec3 d,float R_,int S,float j,float bias,float th){for(int i=0;i<16;i++){if(i>=S)break;float k=(float(i)+j)/float(S),t=R_*k*k+bias;vec3 q=o+d*t;vec4 c=uVP*vec4(q,1.);if(c.w<=0.)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)break;float s=vz(textureLod(tD,u,0.).r),df=dot(q-uCam,uFwd)-s;if(df>bias*.6&&df<th+t*.55)return vec3(t,u);}return vec3(-1.);}
+ void main(){float d=texture2D(tD,vU).r;if(d>.99999){gl_FragColor=vec4(0,0,0,1);return;}vec3 rd=rayDir(vU);float z=toDist(d,rd);if(z>5200.){gl_FragColor=vec4(0,0,0,1);return;}vec3 P=uCam+rd*z;
+  if(P.y<2.6&&textureLod(uHf,wuv(P.xz),0.).r<-.4&&z>4.){gl_FragColor=vec4(0,0,0,1);return;}
+  vec2 e=1./uRes;vec3 a=at(vU+vec2(e.x,0.))-P,b=P-at(vU-vec2(e.x,0.)),c=at(vU+vec2(0.,e.y))-P,f=P-at(vU-vec2(0.,e.y));vec3 n=normalize(cross(dot(a,a)<dot(b,b)?a:b,dot(c,c)<dot(f,f)?c:f));if(dot(n,rd)>0.)n=-n;
+  float bias=z*.0022+.004,R_=clamp(z*.20,.06,300.),j=ign(gl_FragCoord.xy+uFr*5.588238),j2=ign(gl_FragCoord.yx*1.13+uFr*9.17+41.),oc=0.;vec3 bo=vec3(0);vec3 tx=normalize(abs(n.y)<.9?cross(n,vec3(0,1,0)):cross(n,vec3(1,0,0))),ty=cross(n,tx);vec3 o=P+n*bias;
+  for(float i=0.;i<8.;i++){if(i>=uRays)break;float r1=fract((i+j)/uRays),r2=fract(j2+i*.6180339),s=sqrt(r2*.96);vec3 v=normalize(tx*cos(r1*6.28318)*s+ty*sin(r1*6.28318)*s+n*sqrt(1.-s*s));vec3 h=walk(o,v,R_,7,fract(j+i*.7548777),bias,R_*.10);if(h.x>0.){float k=1.-h.x/(R_*1.15);oc+=k;bo+=min(textureLod(tC,h.yz,0.).rgb,vec3(6.))*k;}}
+  oc/=uRays;bo/=uRays;float sh=0.;float nl=dot(n,uSun);if(nl>.02){float M=clamp(z*.16,.12,70.);vec3 h=walk(o,uSun,M,14,j,bias,M*.045+.05);if(h.x>0.){float g=textureLod(uHf,wuv(P.xz),0.).r;float lit=P.y-g<30.?textureLod(uS,wuv(P.xz),0.).r:1.;sh=lit*(1.-pow(h.x/M,2.))*smoothstep(.02,.2,nl);}}
+  float am=dot(uAmb,vec3(.3,.6,.1)),su=dot(uSunCol,vec3(.3,.6,.1))*max(nl,.15);float ks=mix(1.,max(.30,am/(am+su)),sh);gl_FragColor=vec4(bo,(1.-oc*.92)*ks);}`);
+/* follow each spot from one picture to the next, so a few rays each time add up to many */
+const rtHist=fsm(R,RAY+`varying vec2 vU;uniform sampler2D tR,tQ,tD;uniform float uRh;uniform vec2 uRR;uniform mat4 uPVP;void main(){vec4 c=texture2D(tR,vU),m=c,s=c*c;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){if(x==0&&y==0)continue;vec4 q=texture2D(tR,vU+vec2(x,y)*1.5/uRR);m+=q;s+=q*q;}m/=9.;vec4 sd=sqrt(max(s/9.-m*m,0.))*1.25+.02;
+ float d=texture2D(tD,vU).r;vec3 rd=rayDir(vU);vec3 P=uCam+rd*min(toDist(d,rd),9000.);vec4 q=uPVP*vec4(P,1.);vec2 u=q.xy/q.w*.5+.5;if(uRh<.5||q.w<=0.||u.x<0.||u.y<0.||u.x>1.||u.y>1.){gl_FragColor=mix(c,m,.7);return;}gl_FragColor=mix(mix(c,m,.4),clamp(texture2D(tQ,u),m-sd,m+sd),.90);}`);
+/* smooth over neighbours that lie on the same surface */
+const rtBlur=fsm(R,RAY+VZ+`varying vec2 vU;uniform sampler2D tQ,tD;uniform vec2 uRR;void main(){float z=vz(texture2D(tD,vU).r);vec4 s=vec4(0);float w=0.;for(int y=-2;y<3;y++)for(int x=-2;x<3;x++){vec2 u=vU+vec2(x,y)*1.35/uRR;float q=exp(-float(x*x+y*y)*.28)*exp(-abs(vz(texture2D(tD,u).r)-z)/(z*.012+.02));s+=texture2D(tQ,u)*q;w+=q;}gl_FragColor=s/max(w,1e-4);}`);
+let rtR,rtB,rtH=[],rtx='on',rtAsk=false,rtSlow=false;try{if(/^(on|off)$/.test(localStorage.fs_rt)){rtx=localStorage.fs_rt;rtAsk=rtx=='on'}}catch{}
+const rtGo=()=>rtx=='on'&&!rtSlow&&!weak&&QUAL[qual].rt>0;
+function rtSize(){[rtR,rtB,...rtH].forEach(r=>r?.dispose());rtR=rtB=null;rtH=[];R.uRh.value=0;if(!rtGo())return;const q=QUAL[qual],w=W*q.rt,h=H*q.rt;rtR=mkRT(w,h);rtB=mkRT(w,h);rtH=[mkRT(w,h),mkRT(w,h)];R.uRR.value.set(rtR.width,rtR.height);R.uRays.value=q.rays;R.uRes.value.set(W,H)}
+/* call it after the scene is drawn, while uPVP still holds the last picture's view */
+function rtTrace(){const on=!!rtR&&rtGo();R.uRt.value=on?1:0;if(!on)return;R.uVP.value.copy(vp);pass(rtMat,rtR);R.tR.value=rtR.texture;R.tQ.value=rtH[0].texture;pass(rtHist,rtH[1]);rtH.reverse();R.uRh.value=1;R.tQ.value=rtH[0].texture;pass(rtBlur,rtB);R.tR.value=rtB.texture}

@@ -1,0 +1,122 @@
+/* ---------- villages: built from a recipe for each map, and drawn as many copies of a few houses ----------
+ Every house is a list of solid boxes. The same list makes the whole house and the pieces it breaks into */
+const HMAX=720,VST={fjord:0,canyon:1,frost:2,isles:3}[mapK];
+// material numbers: 0 wall, 1 roof, 2 window, 3 painted wood, 4 stone, 5 door, 6 dark metal, 7 snow
+const hs_=(w,h,d,x,y,z,m,rz=0,rx=0,big=Math.max(w,h,d)>1.7)=>({w,h,d,x,y,z,m,rz,rx,big});
+function gable(L,w,d,h0,rise,t,over,rm){const s=Math.atan2(rise,w/2),len=Math.hypot(w/2,rise)+over;for(const k of[1,-1]){const c=len/2-.0,px=k*Math.cos(s)*c,py=h0+rise-Math.sin(s)*c+t*.5;L.push(hs_(len,t,d+over*2,px,py,0,rm,-k*s));if(rm!=7)L.push(hs_(len,.26,.07,px,py-.02,d/2+over,3,-k*s),hs_(len,.26,.07,px,py-.02,-d/2-over,3,-k*s));L.push(hs_(.14,.14,d+over*2,k*(w/2+over*Math.cos(s)*.95),h0-Math.sin(s)*over*.95-.02,0,6))}
+ // the pointed end walls are stacks of narrowing boards
+ const n=7;for(let i=0;i<n;i++){const y=h0+(i+.5)/n*rise,ww=w*(1-(i+1)/n)+.12;for(const e of[1,-1])L.push(hs_(ww,rise/n+.01,.2,0,y,e*(d/2-.1),0,0,0,i<4))}L.push(hs_(.22,.16,d+over*2,0,h0+rise+t*.8,0,rm==7?7:3))}
+function win(L,x,y,z,side,w=1.05,h=1.2){const X=side=='x',f=(a,b,c,ox,oy,oz,m)=>L.push(X?hs_(c,b,a,x+oz*Math.sign(x),y+oy,z+ox,m):hs_(a,b,c,x+ox,y+oy,z+oz*Math.sign(z),m));f(w,h,.06,0,0,.03,2);for(const s of[1,-1]){f(.11,h+.22,.12,s*(w/2+.05),0,.06,3);f(w+.22,.11,.12,0,s*(h/2+.05),.06,3)}f(.05,h,.09,0,0,.05,3);f(w,.05,.09,0,h*.1,.05,3);f(w+.3,.07,.22,0,-h/2-.1,.1,3)}
+function door(L,x,z,side,h=2.1){const X=side=='x',q=(a,b,c,ox,oy,oz,m)=>L.push(X?hs_(c,b,a,x+oz*Math.sign(x),oy,z+ox,m):hs_(a,b,c,x+ox,oy,z+oz*Math.sign(z),m));q(1,h,.1,0,h/2,.05,5);for(const s of[1,-1])q(.13,h+.15,.16,s*.56,h/2,.08,3);q(1.26,.14,.16,0,h+.07,.08,3);q(.07,.07,.1,.36,h*.48,.14,6);q(1.7,.18,1,0,-.05,.5,4);q(1.7,.18,.6,0,-.24,1.2,4)}
+const boxHouse=(L,w,h,d)=>{for(const s of[1,-1]){L.push(hs_(.22,h,d,s*(w/2-.11),h/2,0,0),hs_(w-.44,h,.22,0,h/2,s*(d/2-.11),0))}L.push(hs_(w+.3,2.6,d+.3,0,-1.28,0,4))};
+/* house plans. Returns lists for: small house, big house, tall building, shed, fence, pile */
+const PLANS=[
+ // fjord: painted wooden houses, a church with a spire
+ ()=>[(L=>{boxHouse(L,6.4,3,8.6);gable(L,6.4,8.6,3,2.9,.2,.5,1);for(const s of[1,-1]){for(const z of[-2.5,0,2.5])win(L,s*3.2,1.6,z,'x');for(const c of[1,-1])L.push(hs_(.18,3,.18,s*3.2,1.5,c*4.3,3))}win(L,-1.6,1.6,4.3,'z');win(L,1.6,1.6,-4.3,'z');win(L,0,4.1,4.3,'z',.8,.9);door(L,1.4,4.3,'z');L.push(hs_(.8,2.2,.8,1.2,5.5,-1.8,4),hs_(.95,.16,.95,1.2,6.6,-1.8,6),hs_(3,.12,1.8,1.2,2.75,5.2,1,0,.22),hs_(.12,2.6,.12,-.1,1.3,5.9,3),hs_(.12,2.6,.12,2.5,1.3,5.9,3));return L})([]),
+  (L=>{boxHouse(L,8,5.4,12);gable(L,8,12,5.4,3.4,.22,.6,1);for(const s of[1,-1]){for(const z of[-4.4,-1.5,1.5,4.4])for(const y of[1.6,4.2])win(L,s*4,y,z,'x');for(const c of[1,-1])L.push(hs_(.2,5.4,.2,s*4,2.7,c*6,3))}for(const e of[1,-1])for(const x of[-2.4,2.4]){win(L,x,4.2,e*6,'z');win(L,x,1.6,e*6,'z')}door(L,0,6,'z',2.3);L.push(hs_(.9,2.4,.9,1.6,8.4,-3,4),hs_(.9,2.4,.9,-1.6,8.4,3,4),hs_(3.6,.14,2.2,0,2.9,7,1,0,.2),hs_(.16,2.8,.16,-1.6,1.4,7.9,3),hs_(.16,2.8,.16,1.6,1.4,7.9,3),hs_(8.3,.16,12.3,0,2.8,0,3));return L})([]),
+  (L=>{boxHouse(L,8,5,15);gable(L,8,15,5,5,.24,.4,1);for(const s of[1,-1])for(const z of[-5,-1.7,1.7,5])win(L,s*4,2.8,z,'x',1,2.6);for(let i=0;i<4;i++)L.push(hs_(4.2-.02*i,3,4.2-.02*i,0,1.5+i*3,8.6,0));for(let i=0;i<9;i++)L.push(hs_(4.6*(1-i/9)+.1,1.1,4.6*(1-i/9)+.1,0,12.5+i*1.08,8.6,1,0,0,i<6));L.push(hs_(.1,1.7,.1,0,23,8.6,6),hs_(.8,.1,.1,0,23.2,8.6,6));for(const s of[1,-1])win(L,s*2.1,9.5,8.6,'x',1,1.6);win(L,0,9.5,10.7,'z',1,1.6);door(L,0,10.7,'z',2.6);return L})([]),
+  (L=>{boxHouse(L,4,2.4,5);gable(L,4,5,2.4,1.5,.14,.3,1);door(L,0,2.5,'z',1.9);return L})([])],
+ // canyon: clay houses with flat roofs and beams that stick out
+ ()=>[(L=>{boxHouse(L,8,3.3,7);L.push(hs_(8,.3,7,0,3.1,0,1));for(const s of[1,-1])L.push(hs_(.4,.7,7.2,s*3.9,3.5,0,0),hs_(8,.7,.4,0,3.5,s*3.4,0));for(let x=-3.2;x<=3.2;x+=.8)L.push(hs_(.18,.18,1,x,2.85,3.8,5),hs_(.18,.18,1,x,2.85,-3.8,5));for(const z of[-1.8,1.8])for(const s of[1,-1])win(L,s*4,1.7,z,'x',.8,1);win(L,-2,1.7,3.5,'z',.8,1);door(L,1.4,3.5,'z');for(let i=0;i<8;i++)L.push(hs_(.08,.08,2.6,-3.4+i*.6,2.6,4.8,5));L.push(hs_(.14,2.6,.14,-3.5,1.3,6,5),hs_(.14,2.6,.14,.9,1.3,6,5),hs_(4.7,.14,.14,-1.3,2.5,6,5));return L})([]),
+  (L=>{boxHouse(L,11,3.5,9);L.push(hs_(11,.3,9,0,3.4,0,1));for(const s of[1,-1])L.push(hs_(.4,.7,9.2,s*5.4,3.8,0,0),hs_(11,.7,.4,0,3.8,s*4.4,0));for(const s of[1,-1])L.push(hs_(.24,3,5,-2+s*2.9,5,-1.4,0),hs_(6,3,.24,-2,5,-1.4+s*2.4,0));L.push(hs_(6.4,.3,5.4,-2,6.5,-1.4,1),hs_(6.4,.5,.3,-2,6.8,1.2,0),hs_(6.4,.5,.3,-2,6.8,-4,0));for(let x=-4.6;x<=4.7;x+=.9)L.push(hs_(.2,.2,1,x,3.05,4.9,5),hs_(.2,.2,1,x,3.05,-4.9,5));for(const z of[-2.6,0,2.6])for(const s of[1,-1])win(L,s*5.5,1.8,z,'x',.8,1);win(L,-3,1.8,4.5,'z',.8,1);win(L,3.4,1.8,4.5,'z',.8,1);win(L,-3,5.2,1.12,'z',.8,1);door(L,0,4.5,'z');for(let i=0;i<7;i++)L.push(hs_(.07,.07,1,4.2,.4+i*.55,5,5));return L})([]),
+  (L=>{boxHouse(L,9,5.5,14);L.push(hs_(9,.3,14,0,5.4,0,1));for(const s of[1,-1]){L.push(hs_(.5,1,14.2,s*4.4,5.9,0,0));for(let i=0;i<4;i++)L.push(hs_(3,2.6,3,s*3.6,1.3+i*2.6,7.4,0));L.push(hs_(3.4,.4,3.4,s*3.6,10.6,7.4,1),hs_(1.6,1,1.6,s*3.6,11.2,7.4,0),hs_(.1,1.4,.1,s*3.6,12.3,7.4,6),hs_(.7,.1,.1,s*3.6,12.4,7.4,6));for(const z of[-4,0,3.4])win(L,s*4.5,3,z,'x',.8,1.8)}L.push(hs_(5,1.6,.5,0,6.6,7.2,0),hs_(2.4,1.2,.5,0,7.8,7.2,0));door(L,0,7,'z',2.6);win(L,0,4.4,7,'z',1.2,1.2);return L})([]),
+  (L=>{boxHouse(L,4,2.4,4);L.push(hs_(4.4,.24,4.4,0,2.5,0,1));door(L,0,2,'z',1.9);return L})([])],
+ // frost: log cabins under thick snow
+ ()=>[(L=>{boxHouse(L,6.6,2.8,8);gable(L,6.6,8,2.8,2.7,.42,.6,7);for(const s of[1,-1]){for(const z of[-2,2])win(L,s*3.3,1.5,z,'x',1,1);for(const c of[1,-1])for(let i=0;i<8;i++)L.push(hs_(.7,.26,.24,s*3.4,.2+i*.35,c*3.7,5))}win(L,-1.6,1.5,4,'z',1,1);door(L,1.2,4,'z',2);L.push(hs_(.9,2.6,.9,1.3,4.9,-1.6,4),hs_(1.05,.22,1.05,1.3,6.3,-1.6,7));for(let i=0;i<4;i++)for(let k=0;k<5-i;k++)L.push(hs_(.3,.28,1.1,-3.9,.16+i*.28,-3+k*.0+i*.02,5));return L})([]),
+  (L=>{boxHouse(L,9,3,11);gable(L,9,11,3,4,.46,.7,7);for(const s of[1,-1]){for(const z of[-3.6,0,3.6])win(L,s*4.5,1.6,z,'x',1.1,1.1);for(const c of[1,-1])for(let i=0;i<8;i++)L.push(hs_(.8,.28,.26,s*4.6,.2+i*.37,c*5.2,5))}for(const x of[-2.6,2.6]){win(L,x,1.6,5.5,'z',1.1,1.1);win(L,x,1.6,-5.5,'z',1.1,1.1)}win(L,0,4.6,5.5,'z',1.6,1.2);door(L,0,5.5,'z',2.1);L.push(hs_(1.1,3,1.1,2,6.2,-2.4,4),hs_(1.3,.26,1.3,2,7.8,-2.4,7));return L})([]),
+  (L=>{for(let i=0;i<4;i++)L.push(hs_(4.6-i*.3,3,4.6-i*.3,0,1.5+i*3,0,0));L.push(hs_(5,2.6,5,0,-1.28,0,4),hs_(5,.2,5,0,12,0,3));for(const s of[1,-1]){L.push(hs_(.12,1.1,5,s*2.45,12.6,0,3),hs_(5,1.1,.12,0,12.6,s*2.45,3));win(L,s*2.1,7.5,0,'x',.9,1);for(const c of[1,-1])L.push(hs_(.2,2.5,.2,s*2.2,13.3,c*2.2,5))}for(let i=0;i<5;i++)L.push(hs_(5.4*(1-i/5)+.2,.62,5.4*(1-i/5)+.2,0,14.8+i*.6,0,7));door(L,0,2.3,'z');return L})([]),
+  (L=>{boxHouse(L,3.6,2.2,4.4);gable(L,3.6,4.4,2.2,1.4,.34,.3,7);door(L,0,2.2,'z',1.8);return L})([])],
+ // isles: huts on stilts with thatched roofs
+ ()=>{const roof=(L,w,d,h0,r)=>{for(let i=0;i<9;i++){const k=1-i/9;L.push(hs_((w+1.8)*k+.3,r/9+.16,(d+1.8)*k+.3,0,h0+(i+.5)*r/9,0,1,0,0,i<7))}},hut=(L,w,h,d,r)=>{const f=1.5;L.push(hs_(w+1.4,.2,d+2.4,0,f,0,5));for(const x of[-w/2,0,w/2])for(const z of[-d/2-.8,0,d/2+.8])L.push(hs_(.24,4.6,.24,x,f-2.3,z,5));for(const s of[1,-1]){L.push(hs_(.12,h,d,s*(w/2-.06),f+h/2,0,0),hs_(w-.24,h,.12,0,f+h/2,s*(d/2-.06),0));for(let i=0;i<6;i++)L.push(hs_(.08,.9,.08,s*(w/2+.6),f+.5,-d/2-1+i*(d+2)/5,5));L.push(hs_(.1,.1,d+2.2,s*(w/2+.6),f+.95,0,5));for(const c of[1,-1])L.push(hs_(.18,h+.3,.18,s*w/2,f+h/2,c*d/2,5))}for(const s of[1,-1])for(const z of[-d/4,d/4])win(L,s*w/2,f+h*.55,z,'x',.9,.9);L.push(hs_(1,2,.1,0,f+1,d/2+.03,5));for(let i=0;i<5;i++)L.push(hs_(1.3,.1,.3,0,f-.2-i*.32,d/2+1.4+i*.34,5));roof(L,w,d,f+h,r);return L};
+  return[hut([],5,2.5,6,3.4),hut([],7.6,2.7,9,4.6),(L=>{hut(L,8,3,8,5.4);roof(L,3.4,3.4,9.6,2.6);return L})([]),(L=>{L.push(hs_(3.4,.16,3.4,0,.4,0,5));for(const x of[-1.5,1.5])for(const z of[-1.5,1.5])L.push(hs_(.18,4,.18,x,.5,z,5));roof(L,2.6,2.6,2.4,1.8);return L})([])]}];
+const fenceL=()=>VST==1?[hs_(2.5,1,.34,0,.35,0,0)]:[...[-1.2,0].map(x=>hs_(.12,1.9,.12,x,.2,0,VST==0?3:5)),...[.45,.95].map(y=>hs_(2.5,.12,.05,0,y,.07,VST==0?3:5)),...(VST==0?[...Array(8)].map((_,i)=>hs_(.11,.95,.03,-1.1+i*.31,.62,.11,3)):[])];
+const pileL=()=>{const L=[],R_=zRnd(77);if(VST==1){for(let i=0;i<5;i++)L.push(hs_(.7+R_()*.3,.7+R_()*.4,.7+R_()*.3,(R_()-.5)*2.4,.35,(R_()-.5)*2.4,i%2?5:4,R_()*.1))}else for(let i=0;i<4;i++)for(let k=0;k<7-i;k++)L.push(hs_(.27,.26,1.3,(k-(6-i)/2)*.29,.14+i*.25,R_()*.12,5,R_()*.3));return L};
+const rubL=()=>{const L=[],R_=zRnd(5);for(let i=0;i<70;i++){const a=R_()*6.28,r=Math.sqrt(R_())*4.4,k=R_();L.push(hs_(.3+R_()*(k<.5?2.2:.8),.08+R_()*.3,.12+R_()*.7,Math.cos(a)*r,(1-r/4.4)*.75*R_()+.05,Math.sin(a)*r,k<.55?0:k<.75?1:k<.9?5:4,(R_()-.5)*1.1,(R_()-.5)*1.1))}return L};
+/* boxes to one mesh. aT: place on the board in metres and the material number, so the pattern follows each board */
+function boards(L){const P_=[],N_=[],T_=[],ix=[],e=new THREE.Euler(),q=new THREE.Quaternion(),v=V3();for(const b of L){q.setFromEuler(e.set(b.rx,0,b.rz));for(let a=0;a<3;a++)for(const s of[1,-1]){const u=(a+1)%3,w=(a+2)%3,H=[b.w/2,b.h/2,b.d/2],o=P_.length/3;for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const c=[0,0,0];c[a]=s*H[a];c[u]=i*H[u]*s;c[w]=j*H[w];v.set(...c);const X=v.x+b.x,Y=v.y+b.y,Z=v.z+b.z;T_.push(...(a==0?[Z,Y]:a==1?[Z,X]:[X,Y]),b.m);v.applyQuaternion(q);P_.push(v.x+b.x,v.y+b.y,v.z+b.z);v.set(a==0?s:0,a==1?s:0,a==2?s:0).applyQuaternion(q);N_.push(v.x,v.y,v.z)}ix.push(o,o+1,o+2,o,o+2,o+3)}}
+ const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P_,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N_,3));g.setAttribute('aT',new THREE.Float32BufferAttribute(T_,3));g.setIndex(ix);return g}
+/* cut the big boxes up, so walls and roofs come apart in planks and slabs; small things stay on the nearest slab */
+function shardsOf(L,M=2.7){const C=[];for(const b of L)if(b.big&&b.m!=2){const n=[b.w,b.h,b.d].map(s=>Math.max(1,Math.round(s/M)));const e=new THREE.Quaternion().setFromEuler(new THREE.Euler(b.rx,0,b.rz));for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++)for(let k=0;k<n[2];k++){const o=V3(((i+.5)/n[0]-.5)*b.w,((j+.5)/n[1]-.5)*b.h,((k+.5)/n[2]-.5)*b.d).applyQuaternion(e);if(b.y+o.y<-.4)continue;C.push({c:V3(b.x+o.x,b.y+o.y,b.z+o.z),L:[{...b,w:b.w/n[0],h:b.h/n[1],d:b.d/n[2],x:b.x+o.x,y:b.y+o.y,z:b.z+o.z}]})}}
+ // too many pieces would be slow: put neighbours together until there are few enough
+ while(C.length>34){let a=0;for(let i=1;i<C.length;i++)if(C[i].L.length<C[a].L.length||C[i].L.length==C[a].L.length&&C[i].L[0].w*C[i].L[0].h*C[i].L[0].d<C[a].L[0].w*C[a].L[0].h*C[a].L[0].d)a=i;const p=C.splice(a,1)[0];let n=C[0];for(const c of C)if(c.c.distanceToSquared(p.c)<n.c.distanceToSquared(p.c))n=c;n.L.push(...p.L)}
+ for(const b of L)if((!b.big||b.m==2)&&b.y>-.3&&C.length){v0.set(b.x,b.y,b.z);let n=C[0];for(const c of C)if(c.c.distanceToSquared(v0)<n.c.distanceToSquared(v0))n=c;n.L.push(b)}
+ return C.map(c=>{const g=boards(c.L);g.instanceCount=1;g.computeBoundingBox();const B_=g.boundingBox,m=B_.getCenter(V3()),h=B_.getSize(V3()).multiplyScalar(.5);g.translate(-m.x,-m.y,-m.z);g.computeBoundingSphere();return{g,c:m,h}})}
+const v0=V3();
+const houseF=COMMON+`precision highp sampler2DArray;uniform sampler2DArray uDet;uniform float uDay;varying vec3 vN,vW,vT,vC;varying float vS,vR;
+ float hh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
+ void main(){vec2 u=vT.xy;float m=floor(vT.z+.5),d=length(vW-cameraPosition),k=smoothstep(260.,40.,d),h=0.,gl=0.;vec4 n1=texture2D(uNoise,u/3.1+vR),n2=texture2D(uNoise,u/.83+vR*3.);vec3 c;
+ float px=fwidth(u.x)+fwidth(u.y)+.004;
+ if(m<.5){c=vC;
+  #if MAPK==0
+   float q=u.x/.21,f=fract(q),b=hh(vec2(floor(q),vR*37.));float gp=smoothstep(px*3.,0.,min(f,1.-f)*.21)*k;c*=.80+.28*b;c*=1.-.6*gp;c*=.84+.32*texture2D(uNoise,vec2(u.x/.35,u.y/4.)+b).g;h=-gp*.02;
+  #elif MAPK==1
+   c*=.74+.5*n1.g;c=mix(c,c*vec3(.72,.62,.55),smoothstep(1.,0.,vT.y)*.5*n1.r);c=mix(c,vec3(.36,.23,.15),smoothstep(.66,.74,n1.g)*k*.6);h=(n1.r+n2.r*.4)*.03;
+  #elif MAPK==2
+   float q=u.y/.34,f=fract(q)*2.-1.,b=hh(vec2(floor(q),vR*17.));c*=(.55+.55*b)*(1.-.75*smoothstep(.72,1.,abs(f))*max(k,.4));c*=.72+.5*texture2D(uNoise,vec2(u.x/3.,u.y/.2)+b).g;h=sqrt(max(0.,1.-f*f))*.14*k;
+  #else
+   float q=u.x/.10,f=fract(q)*2.-1.,b=hh(vec2(floor(q),vR*17.));c*=(.7+.45*b);float no=smoothstep(.05,.0,abs(fract(u.y/.7+b)-.5)*.7);c*=1.-.35*no*k;c*=mix(1.,1.1-.7*f*f,k);h=sqrt(max(0.,1.-f*f))*.04*k;
+  #endif
+  c=mix(c,c*.6,smoothstep(.62,.78,n1.r)*.35);}
+ else if(m<1.5){
+  #if MAPK==3
+   float s=texture2D(uNoise,vec2(u.x/.12,u.y/2.)+vR).g,s2=texture2D(uNoise,u/1.7).g;c=mix(vec3(.20,.14,.07),vec3(.46,.35,.18),s)*(.7+.5*s2);h=s*.05;
+  #elif MAPK==1
+   c=vC*(.55+.4*n1.g);h=n1.r*.02;
+  #else
+   vec2 q=vec2(u.x/.32,u.y/.38);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);float b=hh(floor(q)+vR);c=mix(vec3(.045,.05,.058),vec3(.11,.115,.12),b);if(vR>.55)c=mix(vec3(.20,.065,.035),vec3(.34,.12,.065),b);c*=mix(1.,.45+.75*f.y,k);c*=1.-.5*smoothstep(px*2.,0.,min(f.x,1.-f.x)*.32)*k;c=mix(c,vec3(.09,.12,.04),smoothstep(.60,.74,n1.g)*.6);h=f.y*.03*k;
+  #endif
+  }
+ else if(m<2.5){c=vec3(.012,.016,.020);gl=1.;}
+ else if(m<3.5){c=vec3(.66,.65,.61)*(.8+.3*texture2D(uNoise,vec2(u.x/.4,u.y/2.)).g);
+  #if MAPK==2||MAPK==1
+   c=vec3(.17,.105,.06)*(.7+.6*n2.g);
+  #elif MAPK==3
+   c=vec3(.24,.16,.09)*(.7+.6*n2.g);
+  #endif
+  }
+ else if(m<4.5){vec4 q=textureLod(uDet,vec3(u/2.6,2.),clamp(log2(max(d*.35,1.)),0.,9.));c=q.rgb*.42;h=q.a*.05*k;}
+ else if(m<5.5){float q=u.x/.18,b=hh(vec2(floor(q),3.));c=mix(vec3(.13,.075,.04),vec3(.26,.16,.09),b)*(.7+.6*texture2D(uNoise,vec2(u.x/.2,u.y/2.)).g);}
+ else if(m<6.5)c=vec3(.05,.052,.055);
+ else{c=vec3(.80,.85,.93)*(.94+.08*n1.g);h=n1.r*.018;}
+ vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;
+ if(k>.01&&gl<.5){vec3 X=dFdx(vW),Y=dFdy(vW),r1=cross(Y,N),r2=cross(N,X);float D=dot(X,r1);vec3 g=sign(D)*(dFdx(h)*r1+dFdy(h)*r2);N=normalize(max(abs(D),1e-9)*N-clamp(g,-abs(D)*1.5,abs(D)*1.5));}
+ vec3 V=normalize(cameraPosition-vW);float sun=vS*cloudShade(vW);vec3 L=uSunCol*max(dot(N,uSun),0.)*sun+uAmb*(.62+.38*N.y)+uSunCol*uSun.y*.05*(1.-N.y);vec3 o=c*L;
+ #if MAPK==2
+  if(m!=2.&&m!=7.)o=mix(o,vec3(.80,.85,.93)*L,smoothstep(.55,.8,N.y));
+ #endif
+ if(gl>.5){vec3 r=reflect(-V,N);float F_=.05+.95*pow(1.-max(dot(V,N),0.),5.);vec3 s=r.y>0.?sky(r):uAmb*.4;o+=s*F_+uSunCol*pow(max(dot(r,uSun),0.),300.)*sun*8.;float on=step(hh(floor(vW.xz*.4)+vR),.62);o+=vec3(1.,.55,.20)*on*uDay*uDay*.55*(.7+.6*n1.g);}
+ gl_FragColor=vec4(o,1.);}`;
+const M_house=mat({side:THREE.DoubleSide,vertexShader:COMMON+`attribute vec3 aT;attribute vec4 iP,iC;varying vec3 vN,vW,vT,vC;varying float vS,vR;void main(){float s=sin(iP.w),c=cos(iP.w);vec3 p=position;vW=iP.xyz+vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);vN=vec3(c*normal.x+s*normal.z,normal.y,-s*normal.x+c*normal.z);vT=aT;vC=iC.rgb;vR=iC.a;vS=textureLod(uS,wuv(iP.xz),0.).r;gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,fragmentShader:houseF}),
+ M_shade=(()=>{const m=shadMat();m.vertexShader=COMMON+'precision highp sampler2D;'+HFN+`attribute vec4 iP;varying vec3 vW;void main(){vW=vec3(0);if(distance(iP.xyz,cameraPosition)>1500.){gl_Position=vec4(2.,2.,2.,1.);return;}float s=sin(iP.w),c=cos(iP.w);vec3 w=iP.xyz+vec3(c*position.x+s*position.z,max(position.y,0.),-s*position.x+c*position.z);w.xz-=uSun.xz/max(uSun.y,.13)*max(w.y-iP.y,0.);w.y=hBil(w.xz)+.06+length(w-cameraPosition)*.0016;vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;return m})();
+/* a loose piece of a house: the same paint, but it moves on its own */
+const pieceMat=(col,r)=>mat({side:THREE.DoubleSide,uniforms:{uC:{value:V3(...col)},uK:{value:r}},vertexShader:COMMON+`attribute vec3 aT;uniform vec3 uC;uniform float uK;varying vec3 vN,vW,vT,vC;varying float vS,vR;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=mat3(modelMatrix)*normal;vT=aT;vC=uC;vR=uK;vS=textureLod(uS,wuv(w.xz),0.).r;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:houseF});
+const villages=[];let vKinds=null,vGrid=new Map();const vKey=(x,z)=>(x>>7)*4096+(z>>7);
+const nearVill=(x,z,m=0)=>villages.some(v=>Math.hypot(v.x-x,v.z-z)<v.r+m);
+function buildVillages(){const R_=zRnd(MAPS[mapK].seed^0x7a11),S=[...PLANS[VST](),fenceL(),pileL(),rubL()];vKinds=S.map((L,k)=>{const mk=(L_,m,ord)=>{const g=boards(L_);for(const a of['iP','iC']){const q=new THREE.InstancedBufferAttribute(new Float32Array(HMAX*4),4);q.setUsage(THREE.DynamicDrawUsage);g.setAttribute(a,q)}g.instanceCount=1;g.attributes.iP.setXYZW(0,30,1400,0,0);const x=new THREE.Mesh(g,m);x.frustumCulled=false;x.renderOrder=ord;scene.add(x);return x},far=L.filter(b=>b.big&&b.m!=2||b.m==2&&k<3);
+  const n=mk(L,M_house,12),f=k<4?mk(far,M_house,12):null,s=k<4?mk(L.filter(b=>b.big&&b.m!=2&&b.y>0),M_shade,12):null;if(s){s.geometry.setAttribute('iP',f.geometry.attributes.iP);s.geometry.deleteAttribute('iC')}let hx=0,hz=0,hy=0;for(const b of L){hx=Math.max(hx,Math.abs(b.x)+b.w*.4);hz=Math.max(hz,Math.abs(b.z)+b.d*.45);hy=Math.max(hy,b.y+b.h/2)}return{L,n,f,s,hx,hz,hy,pc:null}});
+ const COL=[[[.42,.045,.03],[.55,.30,.055],[.66,.65,.60],[.12,.19,.25],[.38,.05,.035],[.16,.22,.13]],[[.55,.33,.20],[.62,.42,.27],[.48,.27,.16],[.66,.50,.36]],[[.30,.18,.10],[.24,.14,.08],[.36,.23,.13]],[[.50,.37,.20],[.42,.30,.16],[.55,.44,.27]]][VST];
+ const way=(q,loc,w)=>(x,z)=>{const l=loc({x,z});return Math.abs(l.c)<w&&Math.abs(l.s)<4300},ways=[way(RW,rwLoc,420),...XS.map(q=>way(q,p=>stLoc(q,p),300))],hMax=[230,620,170,140][VST];
+ const good=(x,z)=>{const h=groundH(x,z);if(h<(VST==3?4:6)||h>hMax||nearField(x,z,140)||ways.some(f=>f(x,z)))return false;for(const r of[35,80])for(let i=0;i<8;i++){const g=groundH(x+Math.sin(i*.785)*r,z+Math.cos(i*.785)*r);if(Math.abs(g-h)>r*.20||g<2.5)return false}return true};
+ const want=Math.round(9*WS*WS);for(let t=0;t<9000*WS*WS&&villages.length<want;t++){const near=!villages.length&&t<2500,a=R_()*6.2832,r=near?1500+R_()*(1500+t*1.2):Math.sqrt(R_())*9800*WS,x=(near?RW.x:0)+Math.sin(a)*r,z=(near?RW.z:0)+Math.cos(a)*r;if(!good(x,z)||villages.some(v=>Math.hypot(v.x-x,v.z-z)<1500)||HERDS.some(h=>h.kin.land&&Math.hypot(h.x-x,h.z-z)<330))continue;
+  // one bent street and one side street; every house looks at its street
+  const v={x,z,y:groundH(x,z),r:60,h:[],sm:R_()},put=(k,X,Z,an,room)=>{const g=groundH(X,Z),K=vKinds[k];if(g<(VST==3?1.2:3.5)||nearField(X,Z,30))return false;let lo=g,hi=g;for(const[i,j]of[[1,1],[1,-1],[-1,1],[-1,-1]]){const e=groundH(X+i*K.hx,Z+j*K.hz);lo=Math.min(lo,e);hi=Math.max(hi,e)}if(hi-lo>(k<4?2.3:9))return false;if(room&&v.h.some(o=>Math.hypot(o.x-X,o.z-Z)<room+(o.k==1||o.k==2?4:0)))return false;const c=COL[R_()*COL.length|0],h={k,x:X,z:Z,y:k<4?lerp(lo,hi,.6):g,a:an,c:k==2&&VST==0?[.68,.67,.63]:c,r:R_(),hp:0,hp0:k==2?260:k==1?150:k==3?40:90,v};h.hp=h.hp0;h.R=Math.hypot(K.hx,K.hz);v.h.push(h);v.r=Math.max(v.r,Math.hypot(X-x,Z-z)+22);return h};
+  const a0=R_()*6.28,n=6+(R_()*6|0);let first=true;for(const[len,base,off]of[[n,a0,0],[Math.round(n*.6),a0+1.35+R_()*.4,1]])for(const dir of[1,-1]){let X=x,Z=z,A=base;for(let i=0;i<len/2+1;i++){A+=(R_()-.5)*.22;X+=Math.sin(A)*18*dir;Z+=Math.cos(A)*18*dir;for(const s of[1,-1]){if(R_()<.16)continue;const o=13+R_()*3,hx=X+Math.cos(A)*o*s,hz=Z-Math.sin(A)*o*s,k=first&&i==1?2:R_()<.24?1:0,h=put(k,hx,hz,A-s*1.5708+(R_()-.5)*.14,15.5);if(!h)continue;if(k==2)first=false;
+     if(R_()<.42){const q=R_()<.5?1:-1;put(3,hx+Math.cos(A)*8*s+Math.sin(A)*7*q,hz-Math.sin(A)*8*s+Math.cos(A)*7*q,h.a+(R_()-.5)*.5,8)}if(R_()<.4)put(5,hx+Math.sin(A)*6.5+Math.cos(A)*3*s,hz+Math.cos(A)*6.5-Math.sin(A)*3*s,R_()*3,0);
+     if(R_()<.5&&k<2){const S_=Math.sin(h.a),C_=Math.cos(h.a),w=8.5,l=9.5,L=[];for(let e=-w+1.25;e<w;e+=2.5){if(Math.abs(e)>1.4)L.push([e,l,0]);L.push([e,-l,0])}for(let e=-l+1.25;e<l;e+=2.5)L.push([w,e,1.5708],[-w,e,1.5708]);for(const[px,pz,q]of L)put(4,hx+C_*px+S_*pz,hz-S_*px+C_*pz,h.a+q,0)}}}}
+  if(v.h.filter(h=>h.k<3).length<6)continue;v.y=groundH(x,z);villages.push(v)}
+ // a map of places without forest, read by the trees and the ground
+ const N=1024*WS,D=new Uint8Array(N*N);for(const v of villages)for(const h of v.h){if(h.k>3)continue;const R2=h.k==2?34:27,c=(h.x/SIZE+.5)*N-.5,d=(h.z/SIZE+.5)*N-.5,e=Math.ceil(R2*1.7/SIZE*N)+1;for(let j=Math.floor(d-e);j<=d+e;j++)for(let i=Math.floor(c-e);i<=c+e;i++)if(i>=0&&j>=0&&i<N&&j<N){const l=Math.hypot(i-c,j-d)*SIZE/N;D[j*N+i]=Math.max(D[j*N+i],255*smooth(R2*1.7,R2*.8,l))}
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const k=vKey(h.x+i*24,h.z+j*24),b=vGrid.get(k)||vGrid.set(k,new Set).get(k);b.add(h)}}
+ U.uClr.value=dt2(D,N,N,THREE.RedFormat,THREE.UnsignedByteType,{unpackAlignment:1});
+ // so that breaking a house does not have to load anything
+ const w1=boards([hs_(1,1,1,0,0,0,0)]);w1.instanceCount=1;pieceWarm=new THREE.Mesh(w1,pieceMat([.5,.5,.5],0));pieceWarm.position.set(40,1500,0);scene.add(pieceWarm)}
+let pieceWarm=null;
+/* pick what to draw this frame: whole houses up close, simple ones further away */
+function villStep(dt){if(!vKinds)return;if(pieceWarm&&mode!='load')pieceWarm.visible=false;const c=camera.position,q=QUAL[qual].far,n=vKinds.map(()=>0),f=vKinds.map(()=>0),near=qual=='low'?130:qual=='med'?240:360;for(const v of villages){const D=Math.hypot(v.x-c.x,v.z-c.z);v.D=D;if(D>9500*q)continue;bx.min.set(v.x-v.r,v.y-60,v.z-v.r);bx.max.set(v.x+v.r,v.y+90,v.z+v.r);if(!frus.intersectsBox(bx)&&D>v.r+60)continue;
+   for(const h of v.h){const d=Math.hypot(h.x-c.x,h.y-c.y,h.z-c.z);const k=h.dead?h.k<4?6:-1:h.k;if(k<0||k>3&&d>(k==6?1500:near*1.7))continue;const far=k<4&&d>near,K=vKinds[k],i=far?f[k]++:n[k]++;if(i>=HMAX)continue;const g=(far?K.f:K.n).geometry.attributes;g.iP.setXYZW(i,h.x,h.dead?groundH(h.x,h.z)-.1:h.y,h.z,h.a);g.iC.setXYZW(i,h.c[0],h.c[1],h.c[2],h.r)}
+   // smoke from the chimneys
+   if(D<1500&&mode!='pause'&&(v.sm-=dt)<0){v.sm=.10;const h=v.h[Math.random()*v.h.length|0];if(h&&!h.dead&&h.k<2&&h.r<.5&&VST!=1&&VST!=3)puff(tw.set(h.x,h.y+7.4,h.z),V3(WIND.x*.5+rand(-.3,.3),rand(1.4,2.4),WIND.z*.5+rand(-.3,.3)),{l:rand(4,7),s0:.7,s1:rand(3.5,6),a:.16,c:.62,dr:.1,g:.3})}}
+ vKinds.forEach((K,k)=>{for(const[m,a]of[[K.n,n[k]],[K.f,f[k]]])if(m){const g=m.geometry,w=Math.min(a,HMAX);g.instanceCount=w;m.visible=w>0;for(const x of['iP','iC']){const t=g.attributes[x];t.clearUpdateRanges();t.addUpdateRange(0,w*4);t.needsUpdate=w>0}}if(K.s){K.s.geometry.instanceCount=K.f.geometry.instanceCount;K.s.visible=K.f.visible;if(K.sn==null){K.sn=new THREE.Mesh(K.s.geometry.clone(),M_shade);K.sn.geometry.setAttribute('iP',K.n.geometry.attributes.iP);K.sn.frustumCulled=false;K.sn.renderOrder=12;scene.add(K.sn)}K.sn.geometry.instanceCount=K.n.geometry.instanceCount;K.sn.visible=K.n.visible}})}
+/* does the line from p to p+d go through a house? r: how thick the line is */
+function houseAt(p,d,r=0){const L=vGrid.get(vKey(p.x,p.z));if(!L)return null;let best=null,bt=2;for(const h of L){if(h.dead||h.k>3)continue;const K=vKinds[h.k],s=Math.sin(h.a),c=Math.cos(h.a),x=p.x-h.x,z=p.z-h.z,o=[c*x-s*z,p.y-h.y,s*x+c*z],e=d?[c*d.x-s*d.z,d.y,s*d.x+c*d.z]:[0,0,0],lo=[-K.hx-r,-2-r,-K.hz-r],hi=[K.hx+r,K.hy*.86+r,K.hz+r];let a=0,b=1;for(let i=0;i<3&&a<=b;i++){if(Math.abs(e[i])<1e-6){if(o[i]<lo[i]||o[i]>hi[i])b=-1;continue}let t=(lo[i]-o[i])/e[i],u=(hi[i]-o[i])/e[i];if(t>u)[t,u]=[u,t];a=Math.max(a,t);b=Math.min(b,u)}if(a<=b&&a<bt){bt=a;best=h}}return best&&{h:best,t:bt}}
+function hurtHouse(h,n,at,push){if(h.dead)return;h.hp-=n;if(h.hp<=0)breakHouse(h,at,push)}

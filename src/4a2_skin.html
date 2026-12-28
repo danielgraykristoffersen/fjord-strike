@@ -155,7 +155,7 @@ class Skin{constructor(w){this.rt=sheet(w,false);this.m=new THREE.MeshPhysicalMa
  set(k,D,live){this.k=k;this.D=D;const A=this.A=airOf(k,D),f=FIN[D.fin]||FIN.satin,m=this.m,gl=D.fin=='neon';m.iridescence=D.fin=='pearl'||D.fin=='holo'?1:0;m.iridescenceIOR=D.fin=='holo'?2.33:1.9;if(!!m.emissiveMap!=gl){m.emissiveMap=gl?this.rt.texture:null;m.emissive.set(gl?0xffffff:0);m.emissiveIntensity=.55;m.needsUpdate=true}bakeSkin(this.rt,A,D,live);m.bumpMap=details(AIR[k])[1];m.roughness=f[1];m.metalness=f[2];m.clearcoat=f[3];m.bumpScale=.3+1.1*(D.wear??.7);return this}
  done(){this.rt.dispose();this.m.dispose()}}
 const skins=new Map();let mine=null;
-const sheetW=()=>weak?768:Math.min(renderer.capabilities.maxTextureSize,{low:2048,med:3072,high:4096}[qual]||3072);
+const sheetW=()=>weak?768:Math.min(renderer.capabilities.maxTextureSize,{low:2048,med:3072,high:4096,ultra:4096}[qual]||3072);
 /* your own aircraft gets the sharp sheet; everyone else shares smaller ones */
 function mySkin(k){const w=sheetW();if(mine&&mine.rt.width!=w){mine.done();mine=null}if(!mine)mine=new Skin(w);if(mine.k!=k||mine.D!=paintOf(k)||mine.A!==airOf(k,paintOf(k)))mine.set(k,paintOf(k));return mine.m}
 const skinOf=(k,s='us')=>{const id=s+k;if(!skins.has(id))skins.set(id,new Skin(weak?512:1536).set(k,lookOf(k,s)));return skins.get(id).m},foeAir=(k,s)=>(skinOf(k,s),skins.get(s+k).A);
