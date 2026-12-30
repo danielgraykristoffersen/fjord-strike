@@ -55,8 +55,8 @@ function card(X,sm,t,h,pr,c='#fff'){const w=Math.min(hw-24,sm?430:640),z=sm?16:2
 /* ---------- flight school ----------
  A lesson is a list of steps. t: what to do, h: help, on: runs once at the start, ok: true or a number up to 1 when it is done,
  nt: not on a touch screen, foot: you have to stand beside the plane, back: go one step back when this is true */
-const K_=(id,t)=>touch?t:keyOr(id),turned=S=>{const a=Math.atan2(-P.f.x,-P.f.z),d=S.a==null?0:Math.abs(((a-S.a+9.4248)%6.28318+6.28318)%6.28318-3.14159);S.a=a;return S.sum=(S.sum||0)+d},steerN=()=>touch?'Drag on the left side':pd.use?'Use the left stick':'Move the mouse',bankOf=()=>Math.abs(Math.atan2(V3(1,0,0).applyQuaternion(P.q).y,V3(0,1,0).applyQuaternion(P.q).y)),held_=(S,on,dt,s)=>(S.sum=(S.sum||0)+(on?dt:0))/s,info=(t,h,s=6.5)=>({t,h,ok:S=>S.t/s});
-const pullN=()=>pd.use?(padY=='down'?'Pull the left stick back':'Push the left stick up'):touch?'Drag up':flip=='up'?'Move the mouse up':'Move the mouse down';
+const vrH=()=>vr.s&&!pd.use,K_=(id,t)=>touch?t:keyOr(id),turned=S=>{const a=Math.atan2(-P.f.x,-P.f.z),d=S.a==null?0:Math.abs(((a-S.a+9.4248)%6.28318+6.28318)%6.28318-3.14159);S.a=a;return S.sum=(S.sum||0)+d},steerN=()=>vrH()?'Hold the stick with the grip button and move it':touch?'Drag on the left side':pd.use?'Use the left stick':'Move the mouse',bankOf=()=>Math.abs(Math.atan2(V3(1,0,0).applyQuaternion(P.q).y,V3(0,1,0).applyQuaternion(P.q).y)),held_=(S,on,dt,s)=>(S.sum=(S.sum||0)+(on?dt:0))/s,info=(t,h,s=6.5)=>({t,h,ok:S=>S.t/s});
+const pullN=()=>vrH()?'Pull the stick back':pd.use?(padY=='down'?'Pull the left stick back':'Push the left stick up'):touch?'Drag up':flip=='up'?'Move the mouse up':'Move the mouse down';
 function ringNext(S){const a=Math.atan2(-P.f.x,-P.f.z)+rand(-.3,.3)*(fly=='real'?.8:1),D=fly=='real'?2400:1500,x=P.pos.x-Math.sin(a)*D,z=P.pos.z-Math.cos(a)*D;let h=0;for(let i=0;i<8;i++)h=Math.max(h,groundH(x+Math.sin(i*.785)*200,z+Math.cos(i*.785)*200),groundH(lerp(P.pos.x,x,i/8),lerp(P.pos.z,z,i/8)));S.goal=V3(x,Math.max(h+180,clamp(P.pos.y+rand(-90,90),250,2600)),z);S.d=V3(-Math.sin(a),0,-Math.cos(a));S.side=null;if(!Le.ring){Le.ring=new THREE.Mesh(ringG,M_rg);Le.ring.scale.setScalar(fly=='real'?2.1:1.35);scene.add(Le.ring)}Le.ring.position.copy(S.goal);Le.ring.quaternion.setFromUnitVectors(V3(0,0,1),S.d)}
 function ringOk(S){tw.subVectors(P.pos,S.goal);const s=tw.dot(S.d),o=S.side??s;S.side=s;if(o<=0&&s>0){if(tw.length()<(fly=='real'?118:78)){S.n=(S.n||0)+1;snd.bp(1175,.14,.14);feedAdd(`Ring ${S.n} of 3`)}else feedAdd('Missed. Here is a new one');if(S.n<3)ringNext(S)}else if(tw.length()>(fly=='real'?4500:3200))ringNext(S);return(S.n||0)/3}
 /* a plane that only flies slowly ahead, to practise on */
@@ -81,8 +81,8 @@ const FIGHT=[
   info(()=>'Planes can lose their wings',()=>'The small picture of your plane shows what is broken. Landing repairs it and gives you new bullets and missiles.')],
 BASE=[
   {t:()=>`Press ${useN()} to get out`,h:()=>'Your plane is repaired, filled up and reloaded now.',ok:()=>!!FT},
-  {t:()=>touch?'Drag on the left side to walk':pd.use?'Walk with the left stick':`Walk with ${['fast','rl','slow','rr'].map(k=>keyName(kb[k][0])).join(' ')}`,h:()=>touch?'':'Look around with the mouse. Hold Shift to run.',foot:1,ok:(S,dt)=>held_(S,FT&&FT.v>2,dt,2.2)},
-  {t:()=>touch?'Press Jump':pd.use?`Press ${keyOr('gun')} to jump`:'Press Space to jump',h:()=>'',foot:1,ok:()=>!!FT?.air},
+  {t:()=>touch?'Drag on the left side to walk':pd.use||vr.s?'Walk with the left stick':`Walk with ${['fast','rl','slow','rr'].map(k=>keyName(kb[k][0])).join(' ')}`,h:()=>touch?'':vrH()?'Turn with the right stick. Press the left stick in to run.':'Look around with the mouse. Hold Shift to run.',foot:1,ok:(S,dt)=>held_(S,FT&&FT.v>2,dt,2.2)},
+  {t:()=>touch?'Press Jump':vrH()?'Press B to jump':pd.use?`Press ${keyOr('gun')} to jump`:'Press Space to jump',h:()=>'',foot:1,ok:()=>!!FT?.air},
   {t:()=>`Go to your plane and press ${useN()}`,h:()=>'Try new parts, colours or a whole other plane. Every part changes how it flies. Press Done when you are finished.',foot:1,on:S=>S.P=P,ok:S=>S.P!==P},
   {t:()=>`Press ${footN()} by the plane to get in`,h:()=>'',ok:()=>!FT}];
 const LES={
@@ -93,7 +93,7 @@ const LES={
   {t:()=>`Hold ${keyOr('fast')} to go faster`,h:()=>'Your speed is the number on the left.',nt:1,on:()=>P.thr=Math.min(P.thr,.5),ok:()=>(P.thr-.5)/.49},
   {t:()=>`Hold ${keyOr('slow')} to slow down`,h:()=>'A slow plane turns in a smaller circle.',nt:1,ok:()=>(1-P.thr)/.75},
   {t:()=>`Hold ${K_('boost','Boost')} for the afterburner`,h:()=>'Very fast! It runs empty, then it fills up again by itself.',on:()=>P.bf=1,ok:(S,dt)=>held_(S,P.ab>.5,dt,1.6)},
-  {t:()=>`Hold ${keyOr('rl')} or ${keyOr('rr')} to roll`,h:()=>'Good for tricks. Let go and the plane straightens up.',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyA||inp.k.KeyD,dt,1.2)},
+  {t:()=>`Hold ${keyOr('rl')} or ${keyOr('rr')} to roll`,h:()=>'Good for tricks. Let go and the plane straightens up.',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyA||inp.k.KeyD||Math.abs(inp.ru)>.3,dt,1.2)},
   {t:()=>'Fly through three rings',h:()=>'Follow the orange arrow if you cannot see the ring.',on:ringNext,ok:ringOk}]},
  fight:{name:'2 Fighting',fly:'easy',about:'Gun, missiles and flares. The targets do not shoot back until the end.',L:[...FIGHT]},
  land:{name:'3 Airfield',fly:'easy',about:'Land, get out, change your plane and take off again.',L:[
@@ -109,9 +109,9 @@ const LES={
   {t:()=>`Press ${keyOr('flap')} until the flaps are up`,h:()=>'Flaps help at low speed, but they brake at high speed.',nt:1,on:()=>{if(touch)P.ft=0},ok:()=>P.ft<.1},
   {t:()=>'Climb to 500 metres above the ground',h:()=>'Not too steep, or you lose speed.',ok:()=>P.agl/500},
   {t:()=>'Fly straight and level',h:()=>'Lean the other way until the wings are flat, and hold it.',ok:(S,dt)=>held_(S,bankOf()<.22&&Math.abs(P.vel.y)<25,dt,2)},
-  info(()=>'That was a real take-off!',()=>'In Realistic the plane does not follow the mouse. You hold the stick, and the wings do the work.')]},
+  info(()=>'That was a real take-off!',()=>(vr.s?'':'In Realistic the plane does not follow the mouse. ')+'You hold the stick, and the wings do the work.')]},
  turn:{name:'2 Turning',fly:'real',about:'Lean and pull, slow and fast, stalls and how to get out of them.',L:[
-  {t:()=>pd.use?'Push the left stick sideways to lean':touch?'Drag sideways to lean':'Move the mouse sideways to lean',h:()=>'Leaning alone does not turn the plane.',ok:()=>bankOf()/.9},
+  {t:()=>vrH()?'Hold the stick with the grip button and tip it sideways':pd.use?'Push the left stick sideways to lean':touch?'Drag sideways to lean':'Move the mouse sideways to lean',h:()=>'Leaning alone does not turn the plane.',ok:()=>bankOf()/.9},
   {t:()=>`Keep leaning and ${pullN().toLowerCase()} to turn`,h:()=>'First lean, then pull. This is how real planes turn. Do not pull so hard that it says STALL.',ok:S=>{const b=bankOf(),o=S.sum||0;turned(S);if(b<.35)S.sum=o;Le.dir=Math.sign(leanOf());return S.sum/1.2}},
   {t:()=>'Fly straight and level',h:()=>'Lean the other way until the wings are flat, and hold it.',ok:(S,dt)=>held_(S,bankOf()<.22&&Math.abs(P.vel.y)<25,dt,2)},
   {t:()=>`Now turn to the other side: lean ${Le.dir>0?'left':'right'}, then pull`,h:()=>'Real pilots do it just like this: lean, pull, and lean back when you point the right way.',ok:S=>{const b=bankOf(),o=S.sum||0;turned(S);if(b<.35||Math.sign(leanOf())==Le.dir)S.sum=o;return S.sum/1.2}},
@@ -121,7 +121,7 @@ const LES={
   {t:()=>`Hold ${K_('slow','Slow')}, then ${pullN().toLowerCase()} all the way until it says STALL`,h:()=>'The wings lose their grip when you are slow and pull too hard. Up here it is safe to try.',ok:()=>P.stall>.3?1:0},
   {t:()=>`Let go, point the nose down and hold ${goN()}`,h:()=>'This is how you get out of a stall: stop pulling and get your speed back.',ok:(S,dt)=>held_(S,P.stall<.05&&P.speed>125,dt,1.5)},
   info(()=>'Pulling hard makes the screen dark',()=>'Tight turns push the blood out of your head. Pull less and you can see again.'),
-  {t:()=>`Hold ${keyOr('rl')} or ${keyOr('rr')} for the rudder`,h:()=>'It pushes the nose a little sideways. Good for aiming and landing.',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyA||inp.k.KeyD,dt,.8)},
+  {t:()=>`Hold ${keyOr('rl')} or ${keyOr('rr')} for the rudder`,h:()=>'It pushes the nose a little sideways. Good for aiming and landing.',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyA||inp.k.KeyD||Math.abs(inp.ru)>.3,dt,.8)},
   {t:()=>'Fly through three rings',h:()=>'Lean and pull early. The rings are bigger here.',on:ringNext,ok:ringOk}]},
  rfight:{name:'3 Fighting',fly:'real',about:'Gun, missiles and flares when you hold the stick yourself.',L:[
   info(()=>'You aim with the whole plane',()=>'Lean toward the target and pull until it is in front of you. Small moves when you are close.'),
@@ -138,16 +138,16 @@ const LES={
   info(()=>'You landed a jet!',()=>'The same way works on every airfield. The Carrier mission is the really hard one.')]},
  rmore:{name:'5 Airfield',fly:'real',about:'Get out, change your plane, sit in the cockpit, and what to look out for.',L:[
   ...BASE,
-  {t:()=>`Press ${keyOr('cam')} to sit in the cockpit`,h:()=>'Real pilots sit in here. The screens show speed, height, map and fuel.',nt:1,ok:()=>inp.cam==1},
-  {t:()=>`Hold ${keyOr('free')} and move the mouse to look around`,h:()=>'',nt:1,if:()=>!pd.use,ok:(S,dt)=>held_(S,inp.k.KeyQ,dt,1.2)},
+  {t:()=>`Press ${keyOr('cam')} to sit in the cockpit`,h:()=>'Real pilots sit in here. The screens show speed, height, map and fuel.',nt:1,if:()=>!vr.s,ok:()=>inp.cam==1},
+  {t:()=>`Hold ${keyOr('free')} and move the mouse to look around`,h:()=>'',nt:1,if:()=>!pd.use&&!vr.s,ok:(S,dt)=>held_(S,inp.k.KeyQ,dt,1.2)},
   info(()=>'Watch your fuel',()=>'The afterburner drinks a lot of it. Land and stop at an airfield to fill up, repair and reload.'),
   info(()=>'Parts change even more here',()=>'Heavy parts make you slow to climb, big wings lift more at low speed, and front wings help you turn.'),
   info(()=>'You are a real pilot now',()=>'Try Free with Start on Runway, a Delivery, or the Carrier mission.')]},
  more:{name:'4 More',fly:'easy',about:'Cockpit, looking around, smoke, dropping parcels, animals, and what else there is to do.',L:[
-  {t:()=>`Press ${keyOr('cam')} to sit in the cockpit`,h:()=>'The screens in there work.',nt:1,ok:()=>inp.cam==1},
-  {t:()=>`Press ${keyOr('cam')} again to go outside`,h:()=>'',nt:1,ok:()=>inp.cam==0},
-  {t:()=>`Hold ${keyOr('back')} to look behind you`,h:()=>'',nt:1,ok:(S,dt)=>held_(S,inp.k.KeyX,dt,1)},
-  {t:()=>`Hold ${keyOr('free')} and move the mouse to look around`,h:()=>'',nt:1,if:()=>!pd.use,ok:(S,dt)=>held_(S,inp.k.KeyQ,dt,1.2)},
+  {t:()=>`Press ${keyOr('cam')} to sit in the cockpit`,h:()=>'The screens in there work.',nt:1,if:()=>!vr.s,ok:()=>inp.cam==1},
+  {t:()=>`Press ${keyOr('cam')} again to go outside`,h:()=>'',nt:1,if:()=>!vr.s,ok:()=>inp.cam==0},
+  {t:()=>`Hold ${keyOr('back')} to look behind you`,h:()=>'',nt:1,if:()=>!vr.s,ok:(S,dt)=>held_(S,inp.k.KeyX,dt,1)},
+  {t:()=>`Hold ${keyOr('free')} and move the mouse to look around`,h:()=>'',nt:1,if:()=>!pd.use&&!vr.s,ok:(S,dt)=>held_(S,inp.k.KeyQ,dt,1.2)},
   {t:()=>`Press ${keyOr('smoke')} to turn the smoke on or off`,h:()=>'You choose the colour under Customize, Effects.',nt:1,if:()=>!!P.j.sm,on:S=>S.s=smkOn,ok:S=>S.s!=smkOn},
   {t:()=>`Drop a parcel on the camp with ${K_('mis','the Missile button')}`,h:()=>'Follow the arrow to the orange smoke. Fly low, and press when it says NOW.',on:S=>{const w=V3().copy(P.pos).addScaledVector(P.f,3600),p=spot((x,z)=>flat(x,z,45),w,0,2600)||spot((x,z)=>groundH(x,z)>8,w,0,5000)||{x:RW.x,z:RW.z};zoneAt(p.x,p.z,99,d=>{if(d<dzR()){S.hit=1;feedAdd(d<60?'Bullseye!':'Good drop')}else feedAdd(`Missed by ${Math.round(d)} m. Try again`)})},ok:S=>S.hit?1:0,off:zoneEnd},
   {t:S=>`Find the ${S.n||'animals'}`,h:()=>'Follow the arrow and fly low and close. You can collect all the kinds on every map.',on:S=>{const h=[...HERDS].filter(h=>h.kin.land&&!h.field).sort((a,b)=>Math.hypot(a.x-P.pos.x,a.z-P.pos.z)-Math.hypot(b.x-P.pos.x,b.z-P.pos.z))[0];if(!h)return;h.shown=false;S.h_=h;S.n=h.kin.s.name.toLowerCase();S.t0=T;S.goal=V3()},ok:S=>{const h=S.h_;if(!h)return 1;S.goal.set(h.x,Math.max(0,groundH(h.x,h.z))+6,h.z);const a=h.L?.[0];if(a&&Math.hypot(h.x-P.pos.x,h.z-P.pos.z)<800){zTag={a,k:h.kin.k,t:T};h.shown=true;spotAnimal(h.kin.k)}return h.shown||zTag&&zTag.t>S.t0?1:0}},
@@ -156,7 +156,7 @@ const LES={
   info(()=>'Play with friends in Online',()=>'Make a room and give your friends the code. When you are ready for more, do the Realistic lessons!')]}};
 /* the lessons for the way of flying you chose */
 const lesFor=(v=fly)=>Object.keys(LES).filter(k=>LES[k].fly==v);
-const pullN_=()=>touch?'Drag up':pd.use?(padY=='down'?'Pull the left stick back':'Push the left stick up'):'Move the mouse up';
+const pullN_=()=>vrH()?'Pull the stick back':touch?'Drag up':pd.use?(padY=='down'?'Pull the left stick back':'Push the left stick up'):'Move the mouse up';
 let Le=null,le='fly',leAt=0,flyWas=null,leDone={};try{if(LES[localStorage.fs_le])le=localStorage.fs_le;leDone=JSON.parse(localStorage.fs_ledone||'{}')||{}}catch{}
 const WELL=['Well done!','Great!','Perfect!','Nice!','You got it!'];
 function learnEnd(){if(Le?.ring)scene.remove(Le.ring);Le=null}
@@ -169,7 +169,7 @@ function learnDone(){Le.over=true;const f=!leDone[le];leDone[le]=1;keep('fs_ledo
 /* after a crash you go on with the same step */
 function learnRetry(){leAt=Le?.i||0;start();say('Oops! Try that again',2.5)}
 function learnStep(dt){const L=Le;if(!L||L.over||!P.alive)return;dropStep(dt);P.hp=Math.max(P.hp,70);if(P.lost)fixParts(P);P.fuel=Math.max(P.fuel,.5);if(ammoN<60||mslN<1&&!mis.some(m=>!m.foe))rearm();
- if(L.wait>0){if((L.wait-=dt)<=0)learnGo(L.i+1);return}const S=L.S,q=L.st;S.t+=dt;if(q.app&&S.t>.5&&appLost()){say('Too far. One more time',2.5);learnGo(L.L.findIndex(q=>q.app));return}if(q.back?.()){learnGo(L.i-1);return}if(q.foot&&!FT){L.p=0;return}const r=q.ok(S,dt);L.p=Math.max(0,+r||0);if(L.p>=1){L.wait=1.3;L.p=1;L.well=WELL[L.i%WELL.length];snd.bp(880,.1,.1);later(.12,()=>snd.bp(1320,.2,.1))}}
+ if(L.wait>0){if((L.wait-=dt)<=0)learnGo(L.i+1);return}const S=L.S,q=L.st;S.t+=dt;if(q.app&&S.t>.5&&appLost()){say('Too far. One more time',2.5);learnGo(L.L.findIndex(q=>q.app));return}if(vr.s&&q.if&&!q.if()){learnGo(L.i+1);return}if(q.back?.()){learnGo(L.i-1);return}if(q.foot&&!FT){L.p=0;return}const r=q.ok(S,dt);L.p=Math.max(0,+r||0);if(L.p>=1){L.wait=1.3;L.p=1;L.well=WELL[L.i%WELL.length];snd.bp(880,.1,.1);later(.12,()=>snd.bp(1320,.2,.1))}}
 function learnHud(X,sm){const L=Le;if(!L||L.over)return;const q=L.st;if(!sm&&!FT){tx('Flight school',20,34,18,'left','#fff',1);tx(LES[L.id].name.slice(2),20,56,13)}if(!sm||FT)tx(`Step ${L.i+1} of ${L.L.length}`,20,FT?80:75,13);else tx(`${LES[L.id].name.slice(2)} ${L.i+1}/${L.L.length}`,20,56,15,'left','#fff',1);
  if(L.wait>0)card(X,sm,L.well,'',1,WARM);else if(q.foot&&!FT)card(X,sm,`Press ${useN()} ${onGround()?'to get out':'to land again'}`,'');else card(X,sm,q.t(L.S),L.S.t>60?`Too hard? ${touch?'Press Pause':pd.use?`Press ${btn(9)}`:'Press Esc'} and choose Skip this step.`:q.h(L.S),L.p||0);
  if(FT)return;dropHud(X,sm);const g=L.wait>0?null:L.S.goal;if(g){mark3(g,(g.distanceTo(P.pos)/1000).toFixed(1)+' km',WARM);edgeArrow(g,X,hh/2)}}

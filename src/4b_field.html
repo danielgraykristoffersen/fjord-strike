@@ -19,7 +19,7 @@ function addGear(j,m){const G=[],A=j.A||AIR.raven,[gx,gz,gn]=A.gear,[fx,fy,fz,fr
  const br=new THREE.Group();br.position.set(0,.86,1.3);{const q=new THREE.Mesh(bxg(.95,.05,1.5,0,0,.75),M_flap);q.castShadow=true;br.add(q)}j.g.add(br);
  j.gear=(g,f,b)=>{for(const p of G){p.visible=g>.03;p.rotation.x=p.dir*(1-smooth(0,1,g))*1.6}fl.forEach((p,i)=>{p.visible=f>.02&&!((j.lost|0)&(i?1:2));p.rotation.x=f*.62});br.visible=b>.03;br.rotation.x=-b*.95};j.gear(0,0,0)}
 /* an aircraft standing still, wheels down */
-function parked(k){const A=AIR[k],m=skinOf(k),g=new THREE.Group();for(const[ge,ma,z]of[[A.body,m],[A.can,M_can],[A.dark,M_dark],[A.noz,M_noz],[A.stab[0],m,A.stabZ??7],[A.stab[1],m,A.stabZ??7]]){const q=new THREE.Mesh(ge,ma);if(z!=null)q.position.z=z;g.add(q)}const j={g,A};addGear(j,m);j.gear(1,0,0);return g}
+function parked(k){const A=AIR[k],m=skinOf(k),g=new THREE.Group();for(const[ge,ma,z,q_]of[[A.body,m],[A.can,M_can],[A.dark,M_dark],[A.noz,M_noz],[A.stab[0],m,A.stabZ??7],[A.stab[1],m,A.stabZ??7],...(A.prop?(A.prop.xs||[0]).map(x=>[A.prop.g,M_prop,A.prop.z,[x,A.prop.y,A.prop.z]]):[])]){const q=new THREE.Mesh(ge,ma);if(z!=null)q.position.z=z;if(q_)q.position.set(...q_);g.add(q)}const j={g,A};addGear(j,m);j.gear(1,0,0);return g}
 /* everything that stands on the airfield */
 function buildField(){fieldG=new THREE.Group();fieldG.position.set(RW.x,RW.y,RW.z);fieldG.rotation.y=-RW.a;scene.add(fieldG);
  // inside the group: +x is right of the runway, -z is along it

@@ -43,4 +43,4 @@ function burst(e){const ship=e.k=='ship';if(e.pos.distanceTo(camera.position)>70
    const d=V3().subVectors(x.position,o);d.y=Math.abs(d.y)+2.5;d.normalize();const s=ship?rand(14,30):rand(6,20)/Math.max(.6,Math.cbrt(c.h.x*c.h.y*c.h.z));addBit(x,d.multiplyScalar(Math.min(s,26)).add(rv(3)),rv(rand(1,5)).clone(),c.h,{burn:Math.random()<.5?rand(8,26):0})}});snd.crash?.(camera.position.distanceTo(o),1.5,o,1)}
 const tmpM=new THREE.Matrix4();
 /* everything whole again for a new flight */
-function unbreak(){for(const b of bits)scene.remove(b.m);bits=[];for(const v of villages)for(const h of v.h){if(h.dead||h.hp<h.hp0)h.hp=h.hp0||h.hp;h.dead=false;h.mt?.dispose();h.mt=null}U.uCr.value.forEach(q=>q.set(0,0,0,0));for(let i=8;i<16;i++)U.uCl.value[i].z=-1;crI=clI=0}
+function unbreak(){lifeReset();for(const b of bits)scene.remove(b.m);bits=[];for(const v of villages)for(const h of v.h){if(h.dead||h.hp<h.hp0)h.hp=h.hp0||h.hp;h.dead=false;h.mt?.dispose();h.mt=null}U.uCr.value.forEach(q=>q.set(0,0,0,0));for(let i=8;i<16;i++)U.uCl.value[i].z=-1;crI=clI=0}

@@ -42,7 +42,7 @@ function capOf(A,i){const C=cutsOf(A);return C.cap[i]??=(()=>{const P_=[],tri=(.
 function fineJet(j){const A=j.A;if(HP<2)return;j.fine=A.fine??=subdiv(A.body,1,34);j.bd.geometry=j.fine}
 /* show the model the way it is now: from outside or from the cockpit, with or without its parts */
 function wear(j,lost=j.lost|0,inside=j.vw){j.lost=lost;j.vw=inside;const A=j.A,C=lost?cutsOf(A):null,gone=x=>C&&Math.abs(x)>C.x0&&lost&(x<0?1:2);
- j.bd.geometry=without(A,inside?'rear':'body',lost);j.nozm.geometry=without(A,'noz',lost);j.front[1].geometry=without(A,'dark',lost);j.st[0].visible=!(lost&8);j.st[1].visible=!(lost&4);j.front.forEach(x=>x.visible=!inside);j.fl.forEach((f,i)=>f.visible=!inside&&!gone(A.en[i][0]));
+ j.bd.geometry=without(A,inside?'rear':'body',lost);j.nozm.geometry=without(A,'noz',lost);j.front[1].geometry=without(A,'dark',lost);{const f=inside&&A.stabZ<-5;j.st[0].visible=!f&&!(lost&8);j.st[1].visible=!f&&!(lost&4)}j.front.forEach(x=>x.visible=!inside);j.fl.forEach((f,i)=>f.visible=!inside&&!gone(A.en[i][0]));j.prop?.forEach(o=>o.visible=!(inside&&j.front.includes(o))&&!gone(o.position.x));
  if(j.fine&&!lost&&!inside)j.bd.geometry=j.fine;
  if(lost&&j.nav){const k='nav'+lost;let g=C.geo.get(k);if(!g){g=A.nav.clone();const p=g.attributes.position,c=g.attributes.aC;for(let i=0;i<p.count;i++)if(gone(p.getX(i)))c.setXYZ(i,0,0,0);C.geo.set(k,ownG(A,g))}j.nav.geometry=g}else if(j.nav)j.nav.geometry=A.nav;
  j.caps??=[];for(let i=0;i<6;i++){const on=lost>>i&1;let m=j.caps[i];if(on&&!m){const g=capOf(A,i);if(g){m=j.caps[i]=new THREE.Mesh(g,M_torn);m.castShadow=true;j.g.add(m)}}if(m)m.visible=!!on}}

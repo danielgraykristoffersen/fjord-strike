@@ -1,0 +1,40 @@
+/* ---------- smooth edges ----------
+ Every picture is drawn a tiny bit to the side of the last one. Blending them gives each edge many samples instead of a few.
+ To know where a spot was in the last picture, we follow the camera, and the aircraft near it, back one step */
+let taaR=[],taaI=0,taaOk=false,pic=null,smOn=!weak;try{if(localStorage.fs_sm)smOn=localStorage.fs_sm=='on'}catch{}
+const taaGo=()=>smOn&&!weak&&!vr.s&&qual!='low';
+const TA={tC:{value:null},tP:{value:null},tD:R.tD,uRes:F.uRes,uJ:{value:new THREE.Vector2()},uTn:{value:new THREE.Vector2()},uTp:{value:new THREE.Vector2()},uCr:{value:new THREE.Matrix3()},uPr:{value:new THREE.Matrix3()},uDc:{value:V3()},uOk:{value:0},uMs:{value:Array.from({length:5},()=>new THREE.Vector4())},uMp:{value:Array.from({length:5},()=>V3())},uMr:{value:Array.from({length:5},()=>new THREE.Matrix3())},uMn:{value:0}};
+const taaMat=new THREE.ShaderMaterial({uniforms:TA,vertexShader:FSV,depthTest:false,depthWrite:false,fragmentShader:VZ+`varying vec2 vU;uniform sampler2D tC,tP,tD;uniform vec2 uRes,uJ,uTn,uTp;uniform mat3 uCr,uPr,uMr[5];uniform vec3 uDc,uMp[5];uniform vec4 uMs[5];uniform int uMn;uniform float uOk;
+ float lu(vec3 c){return dot(c,vec3(.3,.6,.1));}
+ // bright spots count less, or one spark would make a whole block flicker
+ vec3 tm(vec3 c){c=min(c,vec3(60.));return c/(1.+lu(c));}vec3 it(vec3 c){return c/max(1.-lu(c),.012);}
+ vec3 yc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),c.r-c.b,dot(c,vec3(-.25,.5,-.25)));}vec3 cy(vec3 c){float t=c.x-c.z;return vec3(t+c.y*.5,c.x+c.z,t-c.y*.5);}
+ vec3 old(vec2 u){vec2 s=u*uRes,c=floor(s-.5)+.5,f=s-c;vec2 a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),d=f*(.5+f*(2.-1.5*f)),e=f*f*(-.5+.5*f),w=b+d,m=(c+d/w)/uRes,l=(c-1.)/uRes,h=(c+2.)/uRes;
+  vec4 r=vec4(texture2D(tP,vec2(m.x,l.y)).rgb,1.)*w.x*a.y+vec4(texture2D(tP,vec2(l.x,m.y)).rgb,1.)*a.x*w.y+vec4(texture2D(tP,m).rgb,1.)*w.x*w.y+vec4(texture2D(tP,vec2(h.x,m.y)).rgb,1.)*e.x*w.y+vec4(texture2D(tP,vec2(m.x,h.y)).rgb,1.)*w.x*e.y;return max(r.rgb/r.a,0.);}
+ void main(){vec2 p=1./uRes,b=vU;float d=texture2D(tD,vU).r;for(int i=0;i<4;i++){vec2 u=vU+vec2(float(i&1)*2.-1.,float(i/2)*2.-1.)*p;float e=texture2D(tD,u).r;if(e<d){d=e;b=u;}}
+  vec3 s=vec3(0),m=vec3(0),q=vec3(0);float w=0.;vec3 mn=vec3(1e3),mx=vec3(-1e3);for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){vec3 c=yc(tm(texture2D(tC,vU+vec2(i,j)*p).rgb));vec2 o=vec2(i,j)+uJ*uRes*.5;float k=exp(-2.29*dot(o,o));s+=c*k;w+=k;m+=c;q+=c*c;mn=min(mn,c);mx=max(mx,c);}s/=w;m/=9.;vec3 sd=sqrt(max(q/9.-m*m,0.))*1.25;
+  if(uOk<.5){gl_FragColor=vec4(it(cy(s)),1.);return;}
+  float z=d>.99999?${FAR}.*.9:vz(d);vec2 n=b*2.-1.+uJ;vec3 P=uCr*(vec3(n*uTn,-1.)*z),Q=P+uDc;bool own=false;
+  for(int i=0;i<5;i++){if(i>=uMn)break;vec3 D=P-uMs[i].xyz;if(dot(D,D)<uMs[i].w*uMs[i].w){Q=uMp[i]+uMr[i]*D;own=true;break;}}
+  vec3 v=Q*uPr;if(v.z>-.05){gl_FragColor=vec4(it(cy(s)),1.);return;}vec2 u=vU+(v.xy/(-v.z*uTp)-n)*.5;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.){gl_FragColor=vec4(it(cy(s)),1.);return;}
+  vec3 h=yc(tm(old(u))),lo=max(mn,m-sd),hi=min(mx,m+sd);vec3 c=clamp(h,lo,hi);float mv=length((u-vU)*uRes);
+  float k=mix(.075,.16,smoothstep(2.,40.,mv));k=max(k,min(.4,abs(h.x-c.x)*1.2));gl_FragColor=vec4(it(cy(mix(c,s,k))),1.);}`});
+const halt=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=i/b|0}return r},taP={p:V3(),q:new THREE.Quaternion(),t:new THREE.Vector2(),m:new Map(),f:0},taQ=new THREE.Quaternion(),taM=new THREE.Matrix4(),taI_=new THREE.Matrix4();
+/* before drawing: move the picture by less than one pixel */
+function taaPre(){pic=null;if(!taaGo()){taaOk=false;TA.uJ.value.set(0,0);return}taI_.copy(camera.projectionMatrix);const i=taaI=taaI%8+1,x=(halt(i,2)-.5)*2/W,y=(halt(i,3)-.5)*2/H;TA.uJ.value.set(x,y);camera.projectionMatrix.elements[8]+=x;camera.projectionMatrix.elements[9]+=y;camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()}
+/* after drawing: blend with what we had */
+function taaPost(){if(!taaGo())return;camera.projectionMatrix.copy(taI_);camera.projectionMatrixInverse.copy(taI_).invert();
+ if(!taaR.length||taaR[0].width!=rt2.width||taaR[0].height!=rt2.height){taaR.forEach(r=>r.dispose());taaR=[mkRT(rt2.width,rt2.height),mkRT(rt2.width,rt2.height)];taaOk=false}
+ const e=taI_.elements,c=camera.position,o=taP;TA.uTn.value.set(1/e[0],1/e[5]);if(!taaOk||c.distanceTo(o.p)>70||Math.abs(TA.uTn.value.y-o.t.y)>.12)TA.uOk.value=0;else TA.uOk.value=1;TA.uTp.value.copy(o.t);TA.uDc.value.subVectors(c,o.p);TA.uCr.value.setFromMatrix4(taM.makeRotationFromQuaternion(camera.quaternion));TA.uPr.value.setFromMatrix4(taM.makeRotationFromQuaternion(o.q));
+ // aircraft close by move on their own: remember how each one stood
+ let n=0;const L=[];if(P&&P.alive&&P.j.g.visible|0||inp.cam==1&&P)L.push(P);for(const f of foes)if(L.length<5&&f.alive&&f.q&&f.pos.distanceTo(c)<900)L.push(f);const M=new Map();for(const f of L){const g=o.m.get(f),r=(f.sp?.rad||(f===P?11.5:12))*(f.big||1);if(g){TA.uMs.value[n].set(f.pos.x-c.x,f.pos.y-c.y,f.pos.z-c.z,r);TA.uMp.value[n].subVectors(g.p,o.p);TA.uMr.value[n].setFromMatrix4(taM.makeRotationFromQuaternion(taQ.copy(g.q).multiply(tq_.copy(f.q).invert())));n++}const s=g||{p:V3(),q:new THREE.Quaternion()};M.set(f,s)}
+ TA.uMn.value=n;TA.tC.value=rt2.texture;TA.tP.value=taaR[0].texture;pass(taaMat,taaR[1]);taaR.reverse();pic=taaR[0];taaOk=true;for(const[f,s]of M){s.p.copy(f.pos);s.q.copy(f.q)}o.m=M;o.p.copy(c);o.q.copy(camera.quaternion);o.t.copy(TA.uTn.value)}
+const tq_=new THREE.Quaternion();
+
+/* ---------- light from below ----------
+ Sunlit ground shines back up on aircraft, houses and trees: orange over sand, bright over snow, dark green over woods and sea */
+const bncL=new THREE.HemisphereLight(0x000000,0xffffff,0);bncL.layers.enable(2);scene.add(bncL);const bncA=[[.16,.15,.075],[.46,.27,.15],[.70,.74,.80],[.20,.21,.11]][MK],bncC=V3();let bncK=0;
+function bounceStep(){const s=U.uSunCol.value,y=Math.max(0,U.uSun.value.y),a=U.uAmb.value;U.uBn.value.set(bncA[0]*(s.x*y+a.x),bncA[1]*(s.y*y+a.y),bncA[2]*(s.z*y+a.z));
+ const p=mode=='shop'||!P?camera.position:P.pos;if(!HM)return;const g=groundH(p.x,p.z),h=p.y-Math.max(0,g),wet=g<-.5;bncC.copy(U.uBn.value);if(P&&onBase_(p))bncC.set(.17*(s.x*y+a.x),.16*(s.y*y+a.y),.15*(s.z*y+a.z));if(wet)bncC.set(.02*s.x*y+.03*a.x,.03*s.y*y+.06*a.y,.04*s.z*y+.08*a.z);
+ const k=.55*Math.exp(-h/420);bncK=lerp(bncK,k,.08);const c=bncL.groundColor;c.r=lerp(c.r,bncC.x,.08);c.g=lerp(c.g,bncC.y,.08);c.b=lerp(c.b,bncC.z,.08);bncL.intensity=bncK}
+const onBase_=p=>{try{return onBase(p)}catch{return false}};

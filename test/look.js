@@ -29,9 +29,15 @@ setTimeout(() => { console.log('TIMEOUT'); end(2) }, (+process.env.LIM || 110) *
     jet: `const P=G.P,h=Math.max(0,G.groundH(P.pos.x,P.pos.z));P.pos.y=h+140;P.show(.016);return()=>V_(P.pos.x+13,P.pos.y+5,P.pos.z+15,P.pos.x,P.pos.y,P.pos.z,46)`,
     base: `const p=G.rwPos(232,-150),R=G.RW;return()=>{const a=G.rwPos(190,-20),b=G.rwPos(270,130);V_(a.x,R.y+7,a.z,b.x,R.y+5,b.z,62)}`,
     ground: `let b,bd=1e9;for(let i=200;i<9000;i++){const x=Math.sin(i*1.7)*i*1.5,z=Math.cos(i*2.3)*i*1.5,h=G.groundH(x,z),q=G.groundH(x+30,z),s=G.groundH(x+90,z+20);if(h>60&&h<700&&q-h>2&&q-h<7&&s-h>14&&s-h<34&&G.U.uS.value.image.data[(((z/G.SIZE+.5)*G.SN|0)*G.SN+((x/G.SIZE+.5)*G.SN|0))*4]>200){b=[x,h,z];break}}if(!b)return null;return()=>V_(b[0],b[1]+3,b[2],b[0]+30,b[1]+9,b[2]+6,62)`,
+    woods: `const D=G.U.uNoise.value.image.data,t=(x,z)=>{const a=((Math.floor(x*512)%512)+512)%512,b=((Math.floor(z*512)%512)+512)%512;return D[(b*512+a)*4]/255},lo=G.mapK=='canyon'?0:.62;for(let i=200;i<9000;i++){const x=Math.sin(i*1.7)*i*1.4,z=Math.cos(i*2.3)*i*1.4,h=G.groundH(x,z),n=t(x/5200,z/5200)+.35*(t(x/900,z/900)-.5);if(h<30||h>190||n<lo||n>lo+.1&&lo)continue;let ok=1;for(let k=0;k<8;k++){const g=G.groundH(x+Math.sin(k*.785)*40,z+Math.cos(k*.785)*40);if(Math.abs(g-h)>9)ok=0}if(!ok||G.U.uS.value.image.data[(((z/G.SIZE+.5)*G.SN|0)*G.SN+((x/G.SIZE+.5)*G.SN|0))*4]<200)continue;const s=G.U.uSun.value,l=Math.hypot(s.x,s.z),X=x+(s.x*.4+s.z)/l*60,Z=z+(s.z*.4-s.x)/l*60;return()=>V_(x,h+2.2,z,X,G.groundH(X,Z)+7,Z,62)}`,
     valley: `const q=G.ST[1];return()=>V_(q.x-1500,q.y+420,q.z-1500,q.x+900,q.y+40,q.z+900,58)`,
     shore: `let b;for(let i=300;i<9000;i++){const x=Math.sin(i*.37)*i*1.6,z=Math.cos(i*.41)*i*1.6;if(G.groundH(x,z)<-6&&G.groundH(x,z)>-30&&G.groundH(x+130,z)>8&&G.groundH(x+130,z)<40){b=[x,z];break}}return()=>V_(b[0],9,b[1],b[0]+130,14,b[1]+10,60)`,
     village: `const v=G.villages?.[0];if(!v)return null;return()=>V_(v.x+150,v.y+42,v.z+120,v.x,v.y+4,v.z,52)`,
+    road: `const v=G.villages?.[0],r=v&&v.rd&&v.rd[0];if(!r)return null;const i=r.length>>1,a=r[Math.max(0,i-9)],b=r[Math.min(r.length-1,i+9)],l=Math.hypot(b[0]-a[0],b[1]-a[1]),X=a[0]-(b[1]-a[1])/l*4.4,Z=a[1]+(b[0]-a[0])/l*4.4;return()=>V_(X,G.groundH(X,Z)+2.1,Z,b[0],G.groundH(b[0],b[1])+1.6,b[1],62)`,
+    apron: `const R=G.RW;return()=>{const a=G.rwPos(214,126),b=G.rwPos(250,60);V_(a.x,R.y+3.2,a.z,b.x,R.y+1.5,b.z,60)}`,
+    cars: `const v=G.villages?.[0],c=v&&v.cars.find(c=>c.p)||v&&v.cars[0];if(!c)return null;const X=c.p?c.p[0]:v.x,Z=c.p?c.p[1]:v.z;return()=>V_(X+4.5,G.groundH(X+4.5,Z+4.5)+1.9,Z+4.5,X,G.groundH(X,Z)+.7,Z,55)`,
+    crew: `return()=>{const a=G.rwPos(207,297),b=G.rwPos(196,287),R=G.RW;V_(a.x,R.y+2.2,a.z,b.x,R.y+1.3,b.z,60)}`,
+    truck: `return()=>{const q=G.lifeV.fuel.a.iP,R=G.RW,a=G.rwPos(245,0);if(!q||!G.lifeV.fuel.i)return V_(a.x,R.y+5,a.z,a.x+1,R.y+4,a.z,60);const x=q.getX(0),z=q.getZ(0);V_(x+9,R.y+3,z+7,x,R.y+1.4,z,55)}`,
     street: `const v=G.villages?.[0],h=v&&v.h[0];if(!v)return null;return()=>V_(h.x+24,G.groundH(h.x+24,h.z+20)+3,h.z+20,h.x,h.y+3,h.z,58)`
   };
   for (const n of (only || Object.keys(VIEWS).join()).split(',')) {

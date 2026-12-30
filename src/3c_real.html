@@ -59,7 +59,7 @@ const rtHist=fsm(R,RAY+`varying vec2 vU;uniform sampler2D tR,tQ,tD;uniform float
 /* smooth over neighbours that lie on the same surface */
 const rtBlur=fsm(R,RAY+VZ+`varying vec2 vU;uniform sampler2D tQ,tD;uniform vec2 uRR;void main(){float z=vz(texture2D(tD,vU).r);vec4 s=vec4(0);float w=0.;for(int y=-2;y<3;y++)for(int x=-2;x<3;x++){vec2 u=vU+vec2(x,y)*1.35/uRR;float q=exp(-float(x*x+y*y)*.28)*exp(-abs(vz(texture2D(tD,u).r)-z)/(z*.012+.02));s+=texture2D(tQ,u)*q;w+=q;}gl_FragColor=s/max(w,1e-4);}`);
 let rtR,rtB,rtH=[],rtx='on',rtAsk=false,rtSlow=false;try{if(/^(on|off)$/.test(localStorage.fs_rt)){rtx=localStorage.fs_rt;rtAsk=rtx=='on'}}catch{}
-const rtGo=()=>rtx=='on'&&!rtSlow&&!weak&&QUAL[qual].rt>0;
+const rtGo=()=>!vr.s&&rtx=='on'&&!rtSlow&&!weak&&QUAL[qual].rt>0;
 function rtSize(){[rtR,rtB,...rtH].forEach(r=>r?.dispose());rtR=rtB=null;rtH=[];R.uRh.value=0;if(!rtGo())return;const q=QUAL[qual],w=W*q.rt,h=H*q.rt;rtR=mkRT(w,h);rtB=mkRT(w,h);rtH=[mkRT(w,h),mkRT(w,h)];R.uRR.value.set(rtR.width,rtR.height);R.uRays.value=q.rays;R.uRes.value.set(W,H)}
 /* call it after the scene is drawn, while uPVP still holds the last picture's view */
 function rtTrace(){const on=!!rtR&&rtGo();R.uRt.value=on?1:0;if(!on)return;R.uVP.value.copy(vp);pass(rtMat,rtR);R.tR.value=rtR.texture;R.tQ.value=rtH[0].texture;pass(rtHist,rtH[1]);rtH.reverse();R.uRh.value=1;R.tQ.value=rtH[0].texture;pass(rtBlur,rtB);R.tR.value=rtB.texture}

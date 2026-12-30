@@ -3,7 +3,7 @@
 const ACT={gun:['Gun','Space',['Space','Mouse0'],7],mis:['Missile','KeyE',['KeyE','Mouse2'],6],flare:['Flares','KeyF',['KeyF',''],1],boost:['Afterburner','ShiftLeft',['ShiftLeft','ShiftRight'],0],fast:['Faster','KeyW',['KeyW',''],5],slow:['Slower, brakes','KeyS',['KeyS',''],4],
  up:['Steer up','ArrowUp',['ArrowUp','']],down:['Steer down','ArrowDown',['ArrowDown','']],left:['Steer left','ArrowLeft',['ArrowLeft','']],right:['Steer right','ArrowRight',['ArrowRight','']],rl:['Roll or rudder left','KeyA',['KeyA',''],14],rr:['Roll or rudder right','KeyD',['KeyD',''],15],
  gear:['Wheels','KeyG',['KeyG',''],3],flap:['Flaps','KeyV',['KeyV',''],2],cam:['Cockpit','KeyC',['KeyC',''],8],look:['Look at the target','KeyZ',['KeyZ',''],11],back:['Look behind','KeyX',['KeyX',''],10],free:['Look with the mouse','KeyQ',['KeyQ','']],smoke:['Smoke','KeyB',['KeyB',''],12],mute:['Sound on or off','KeyM',['KeyM','']],use:['Land, get out, use','KeyT',['KeyT',''],13],pause:['Pause','KeyP',['KeyP','']]};
-const DO={mis:()=>fireP(),flare:()=>flareP(),gear:()=>gearKey(),flap:()=>flapKey(),cam:()=>viewCam(inp.cam^1),smoke:()=>smokeKey(),use:()=>useKey()},PADA=Object.keys(ACT).filter(id=>ACT[id][3]!=null),held=new Set(),kb={},pb={},keyMap=new Map();
+const DO={mis:()=>fireP(),flare:()=>flareP(),gear:()=>gearKey(),flap:()=>flapKey(),cam:()=>vr.s||viewCam(inp.cam^1),smoke:()=>smokeKey(),use:()=>useKey()},PADA=Object.keys(ACT).filter(id=>ACT[id][3]!=null),held=new Set(),kb={},pb={},keyMap=new Map();
 const okKey=c=>typeof c=='string'&&/^[A-Za-z0-9]{0,24}$/.test(c)&&c!='Escape',okBtn=i=>Number.isInteger(i)&&i>=0&&i<16&&i!=9;
 function keysReset(what){if(what!='pad')for(const id in ACT)kb[id]=[...ACT[id][2]];if(what!='key')for(const id of PADA)pb[id]=ACT[id][3]}
 function keysMap(){keyMap.clear();for(const id in kb)for(const c of kb[id])if(c)keyMap.set(c,id)}
@@ -15,7 +15,7 @@ const keysSave=()=>{keysMap();held.clear();inp.k={};keep('fs_keys',JSON.stringif
 let keyLay=null;navigator.keyboard?.getLayoutMap?.().then(m=>{keyLay=m;padHelp()}).catch(()=>{});
 const KNAME={Space:'Space',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',ControlRight:'Right Ctrl',AltLeft:'Left Alt',AltRight:'Right Alt',ArrowUp:'Up arrow',ArrowDown:'Down arrow',ArrowLeft:'Left arrow',ArrowRight:'Right arrow',Enter:'Enter',Tab:'Tab',CapsLock:'Caps Lock',PageUp:'Page Up',PageDown:'Page Down',Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click',Mouse3:'Mouse button 4',Mouse4:'Mouse button 5'};
 const keyName=c=>{if(!c)return'';if(KNAME[c])return KNAME[c];const l=keyLay?.get(c);if(l&&l.trim())return l.toUpperCase();return c.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ').replace(/([a-z])([A-Z])/g,'$1 $2')};
-const btnName=i=>i>=0?btn(i):'',keyOr=id=>pd.use&&pb[id]>=0?btnName(pb[id]):keyName(kb[id][0]||kb[id][1])||ACT[id][0];
+const btnName=i=>i>=0?btn(i):'',keyOr=id=>vr.s&&!pd.use?VRK[id]||ACT[id][0]:pd.use&&pb[id]>=0?btnName(pb[id]):keyName(kb[id][0]||kb[id][1])||ACT[id][0];
 /* a key or mouse button goes down or up */
 function keyIn(c,on){const id=keyMap.get(c);if(on)held.add(c);else held.delete(c);if(!id)return;inp.k[ACT[id][1]]=kb[id].some(q=>held.has(q));if(!on)return;if(id=='mute')mute();if(id=='pause')return pauseKey();if(mode=='play'&&!NET.menu)FT?footKey(id):DO[id]?.()}
 /* the short list in the menu */

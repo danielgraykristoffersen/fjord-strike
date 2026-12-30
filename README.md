@@ -1,6 +1,6 @@
 # Fjord Strike
 
-A 3D jet game with real flight physics. Sixteen planes you can paint, bend and bolt parts on, online fights with friends or in random lobbies, four big maps with villages and wild animals, houses that break into pieces, ray-traced light, airfields where you can get out and walk around, six missions and an aircraft carrier. The game builds its worlds itself every time it starts.
+A 3D jet game with real flight physics. Twenty-eight planes you can paint, bend and bolt parts on, online fights with friends or in random lobbies, four big maps with villages and wild animals, houses that break into pieces, ray-traced light, airfields where you can get out and walk around, six missions and an aircraft carrier. The game builds its worlds itself every time it starts.
 
 This is a bigger version of [Fjord Strike by andreasgraykristoffersen](https://github.com/andreasgraykristoffersen/fjord-strike), who made the original game.
 
@@ -48,6 +48,11 @@ The Linux version is new. [An automatic test](https://github.com/andreasgraykris
 - **Missions:** fly through rings, destroy radar stations, sink warships, defend the airfield, launch from the carrier and land on it again, go on safari, or land on the sea and rescue people from life rafts.
 - **Roguelike:** choose your way on a map, win fights, take one of three parts after each, collect relics and beat three bosses. The run is saved, so you can go on later.
 - **Storms and seaplanes:** set Weather to Storm for rain, lightning, wind and high waves. The Heron, or any plane with floats, lands on water.
+- **Up close:** every plane has panels, rivets, soot, burnt metal at the engines and paint chipped down to the metal. Rain runs over it in storms. The Wear slider in the paint shop sets how worn it is.
+- **Living world:** villages have gravel roads with cars and people who walk about and run inside when something explodes. Airfields have fuel trucks, luggage carts, fire engines and ground crew. The trucks stop for your plane.
+- **Forests, sea and smoke:** different trees and bushes on every map, clear shallow water with foam on the beach, smoke that is lit by the fire inside it, and shock waves. The mirrors in the cockpit show what is behind you. Set **Quality** to Fast to turn the heavy parts off, or up to Ultra on a strong graphics card.
+- **Time:** fly in golden light, by day, at sunset or at night under a moon and stars. Villages and airfields light up in the dark. A Roguelike run goes from day to sunset to night.
+- **VR:** sit in a cockpit in real size, hold the stick and the throttle with your hands, and look around with your head. See below.
 - **Free roam:** no enemies, fly where you like.
 - **Easy flying:** point the mouse and the jet follows.
 - **Realistic flying:** you hold the stick. Take off, raise the wheels, watch your speed and fuel, and land again.
@@ -59,6 +64,32 @@ Sit in the cockpit with **C**, or pick it in the menu. The screens work, and you
 Realistic flying has lift and drag that depend on the wing's angle, stalls and spins, engines that need time to reach full power, G-forces that darken your vision, thinner air up high, wind, bumps near mountains, flaps, landing gear and wheel brakes.
 
 ![Giraffes run from a low jet](pictures/animals.jpg)
+
+## VR
+
+You need a PC headset, or a Quest connected with its PC program (Meta Quest Link, SteamVR or Virtual Desktop), and a strong graphics card.
+
+1. Start the headset's program on the computer and put the headset on once.
+2. Open the game in Chrome or Edge. In the Windows version, press **VR in the browser** and it opens there for you. Coins and paint are saved separately in the browser.
+3. Press **Fly in VR**.
+
+| In the cockpit | |
+| --- | --- |
+| Grip button on the stick or the throttle | Hold it, then move your hand |
+| Push the throttle past the click | Afterburner |
+| Right trigger, **A**, **B** | Gun, missile, flares |
+| Left trigger | Brakes |
+| Left stick | Throttle and rudder |
+| Right stick | Steer without holding the stick |
+| Press the left stick in, the right stick in | Wheels, flaps |
+| **X**, **Y** | Land or get out, menu |
+| Touch a lever or button in the cockpit | Wheels, flaps, flares, smoke, lights, landing, sound, menu. **SEAT** puts your head back in the right place |
+
+In menus, point with your hand and pull the trigger. A stick scrolls. On foot, walk with the left stick, turn with the right one, **X** changes the plane, **A** gets in and **B** jumps.
+
+The round compass, the dials, the mirrors and the screens all work, and hard turns darken your view. If you get dizzy, choose **Calm** at VR ride in Settings. **VR grip** on Tap lets you hold the stick without squeezing all the time. Choosing another map or world size loads the game again, so press **Fly in VR** once more after that.
+
+VR has been tested with a simulated headset, not with every real one. Please open an issue if something is wrong in yours.
 
 ## On the ground
 
@@ -95,7 +126,7 @@ The two **Surprise** buttons make a random look. Friends see your plane the way 
 | --- | --- |
 | Raven | All-rounder. Good at everything. |
 | Swift | Small and light. Turns and rolls fastest, but few missiles and thin armour. |
-| Arrow | Delta wing. Fastest of all, six missiles, wide turns. |
+| Arrow | Delta wing. Very fast, six missiles, wide turns. |
 | Ox | Slow tank with a monster gun and eight missiles. Best against ships and bases. |
 | Talon | Wings point forward. Snaps around corners like nothing else. |
 | Pike | Big twin-engine fighter. Eight missiles and lots of armour. |
@@ -109,6 +140,18 @@ The two **Surprise** buttons make a random look. Friends see your plane the way 
 | Whale | Giant bomber with four engines and ten missiles. Turns like a bus. |
 | Wasp | Propeller fighter from long ago. Slow, but turns inside jets. |
 | Moth | Two wings, one propeller. Slowest of all, but so much fun. |
+| Heron | Seaplane with two floats. Lands on water, and on airfields too. |
+| Condor | Wings that move. Wide for tight turns, folded back when you go fast. |
+| Mule | Fat cargo plane with four propellers. Slow, steady and very strong. |
+| Fork | Two bodies, two propellers, one pilot in the middle. A wall of bullets. |
+| Bumble | A huge engine with tiny wings glued on. Fastest roller there is. |
+| Shrike | Flies backwards, almost: small wings in front, propeller behind. |
+| Robin | Three wings on top of each other. Turns on a coin. |
+| Shadow | Long, black and faster than anything. Needs half the map to turn. |
+| Swan | A boat with wings. Lands on water, carries four missiles and lots of armour. |
+| Disc | A flying saucer. Nobody knows who built it. Spins and turns like crazy. |
+| Cross | Four wings in a cross and four engines. Quick on every side. |
+| Feather | Long, light glider with a little motor. Quiet, soft and hard to spot. |
 
 Planes that crash into each other both take damage. The faster they meet, the worse it is.
 
